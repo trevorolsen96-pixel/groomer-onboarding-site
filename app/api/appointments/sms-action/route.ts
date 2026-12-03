@@ -14,6 +14,8 @@ import {
   petPossessiveFromNames,
   deletePendingAppointmentReminders,
   upsertAppointmentReminder,
+  groomerWithPhrase,
+  lookupGroomerFirstName,
 } from "../../../../lib/sms-reminders";
 
 type SmsAction =
@@ -293,6 +295,18 @@ export async function POST(request: Request) {
     // e.g. "Luna's" or "Luna and Milo's"
     const petPossessive = petPossessiveFromNames(petNames);
 
+    // " with Sarah" (or "" with no groomer assigned) for texts that send
+    // right away -- they go out now, so the current assignment is the
+    // right one. Queued reminders resolve the name at send time instead.
+    // Lazy so actions that don't name the groomer skip the lookup.
+    const groomerWith = async () =>
+      groomerWithPhrase(
+        await lookupGroomerFirstName({
+          businessId,
+          workerId: appointment.worker_id,
+        })
+      );
+
     if (action === "schedule_reminder") {
       const reminderResult = await upsertAppointmentReminder({
         businessId,
@@ -352,12 +366,12 @@ export async function POST(request: Request) {
         const end = formatTimeOnly(endTime, businessTimezone);
         message =
           `Hi ${customerName}, this is ${businessName}. ` +
-          `${petPossessive} appt has been rescheduled to ${date}, arrival ${start}-${end}.`;
+          `${petPossessive} appt${await groomerWith()} has been rescheduled to ${date}, arrival ${start}-${end}.`;
       } else {
         const appointmentDate = formatDateTime(appointmentDateTime, businessTimezone);
         message =
           `Hi ${customerName}, this is ${businessName}. ` +
-          `${petPossessive} grooming appt has been rescheduled to ${appointmentDate}.`;
+          `${petPossessive} grooming appt${await groomerWith()} has been rescheduled to ${appointmentDate}.`;
       }
       message = normalizeSmsText(message);
 
@@ -453,14 +467,14 @@ export async function POST(request: Request) {
         const start = formatTimeOnly(appointmentDateTime, businessTimezone);
         const end = formatTimeOnly(endTime, businessTimezone);
         message = normalizeSmsText(
-          `Hi ${customerName}! ${petPossessive} grooming appointment with ${businessName} ` +
-          `is booked for ${date}, arrival ${start}-${end}. We look forward to seeing you!`
+          `Hi ${customerName}! ${petPossessive} grooming appointment with ${businessName}` +
+          `${await groomerWith()} is booked for ${date}, arrival ${start}-${end}. We look forward to seeing you!`
         );
       } else {
         const createdApptDate = formatDateTime(appointmentDateTime, businessTimezone);
         message = normalizeSmsText(
-          `Hi ${customerName}! ${petPossessive} grooming appointment with ${businessName} ` +
-          `is booked for ${createdApptDate}. We look forward to seeing you!`
+          `Hi ${customerName}! ${petPossessive} grooming appointment with ${businessName}` +
+          `${await groomerWith()} is booked for ${createdApptDate}. We look forward to seeing you!`
         );
       }
 

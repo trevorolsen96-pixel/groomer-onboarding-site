@@ -101,6 +101,54 @@ export function petPossessiveFromNames(petNames: string[]) {
     : `${petNames.slice(0, -1).join(", ")} and ${petNames[petNames.length - 1]}'s`;
 }
 
+// Placeholder for " with <groomer first name>" in queued reminder text.
+// Reminders sit in sms_outbound_queue for days before they fire, and the
+// assigned groomer can change in the meantime through paths that never
+// re-render the queue (calendar drag, reassigning, the staff schedule,
+// another app version...). So the name isn't baked in at queue time: the
+// queue processor swaps this token for whoever is assigned *at send time*
+// (see fillGroomerToken), the same way it already checks the live
+// confirmation status right before sending.
+export const GROOMER_TOKEN = "{{groomer_with}}";
+
+// Same first-name-only convention as the customer name and the ETA text.
+// Returns null when there's nothing usable, so callers can drop the
+// phrase entirely instead of saying "with " or "with there".
+export function groomerFirstName(displayName: unknown): string | null {
+  const clean = cleanText(displayName);
+  if (!clean) return null;
+  return clean.split(/\s+/)[0] || null;
+}
+
+// " with Sarah" when a groomer is known, otherwise "" -- so an unassigned
+// appointment reads exactly like the wording before groomer names existed.
+export function groomerWithPhrase(firstName: string | null) {
+  return firstName ? ` with ${firstName}` : "";
+}
+
+export function fillGroomerToken(body: string, firstName: string | null) {
+  return body.split(GROOMER_TOKEN).join(groomerWithPhrase(firstName));
+}
+
+export async function lookupGroomerFirstName({
+  businessId,
+  workerId,
+}: {
+  businessId: string;
+  workerId: string | null | undefined;
+}): Promise<string | null> {
+  if (!workerId) return null;
+
+  const { data: worker } = await supabaseAdmin
+    .from("workers")
+    .select("display_name")
+    .eq("id", workerId)
+    .eq("business_id", businessId)
+    .maybeSingle();
+
+  return groomerFirstName(worker?.display_name);
+}
+
 export async function deletePendingAppointmentReminders({
   businessId,
   appointmentId,
@@ -180,20 +228,20 @@ export async function upsertAppointmentReminder({
     const end = formatTimeOnly(endTime, businessTimezone);
     confirmMessage =
       `Hi ${customerName}, this is ${businessName}. ` +
-      `${petPossessive} appt: ${date}, arrival ${start}-${end}. ` +
+      `${petPossessive} appt${GROOMER_TOKEN}: ${date}, arrival ${start}-${end}. ` +
       `Reply YES to confirm or NO to cancel.`;
     plainMessage =
       `Hi ${customerName}, this is ${businessName}. ` +
-      `Just a reminder: ${petPossessive} appt is ${date}, arrival ${start}-${end}.`;
+      `Just a reminder: ${petPossessive} appt${GROOMER_TOKEN} is ${date}, arrival ${start}-${end}.`;
   } else {
     const appointmentDate = formatDateTime(appointmentDateTime, businessTimezone);
     confirmMessage =
       `Hi ${customerName}, this is ${businessName}. ` +
-      `${petPossessive} grooming appt is ${appointmentDate}. ` +
+      `${petPossessive} grooming appt${GROOMER_TOKEN} is ${appointmentDate}. ` +
       `Reply YES to confirm or NO to cancel.`;
     plainMessage =
       `Hi ${customerName}, this is ${businessName}. ` +
-      `Just a reminder: ${petPossessive} grooming appt is ${appointmentDate}.`;
+      `Just a reminder: ${petPossessive} grooming appt${GROOMER_TOKEN} is ${appointmentDate}.`;
   }
   confirmMessage = normalizeSmsText(confirmMessage);
   plainMessage = normalizeSmsText(plainMessage);

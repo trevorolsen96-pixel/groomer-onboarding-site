@@ -3,6 +3,11 @@ import { supabaseAdmin } from "../../../../lib/supabase-admin";
 import { sendSms } from "../../../../lib/telnyx";
 import { normalizeSmsText, smsSegments } from "../../../../lib/sms-text";
 import { verifyCronRequest } from "../../../../lib/cron-auth";
+import {
+  GROOMER_TOKEN,
+  fillGroomerToken,
+  lookupGroomerFirstName,
+} from "../../../../lib/sms-reminders";
 import { sendPushToBusinessAsync } from "../../../../lib/push-notification";
 import {
   classifySmsError,
@@ -93,6 +98,8 @@ export async function GET(request: Request) {
     let sentCount = 0;
 
     for (const row of queueRows ?? []) {
+      let groomerName: string | null = null;
+
       try {
         // A reminder queued with a confirm-asking body may no longer need
         // to ask by the time it actually fires -- the client could have
@@ -102,16 +109,31 @@ export async function GET(request: Request) {
         // confirmed" work regardless of how many reminders are queued.
         let effectiveBody = String(row.body_rendered ?? "").trim();
 
-        if (row.message_type === "appointment_reminder" && row.body_rendered_plain) {
+        const needsGroomer = effectiveBody.includes(GROOMER_TOKEN);
+
+        if (
+          row.message_type === "appointment_reminder" &&
+          row.appointment_id &&
+          (row.body_rendered_plain || needsGroomer)
+        ) {
           const { data: appt } = await supabaseAdmin
             .from("appointments")
-            .select("confirmation_status")
+            .select("confirmation_status, worker_id")
             .eq("id", row.appointment_id)
             .maybeSingle();
 
-          if (appt?.confirmation_status === "confirmed") {
+          // Whoever is assigned right now, not whoever was assigned when
+          // this reminder was queued -- see GROOMER_TOKEN.
+          groomerName = needsGroomer
+            ? await lookupGroomerFirstName({
+                businessId: row.business_id,
+                workerId: appt?.worker_id,
+              })
+            : null;
+
+          if (row.body_rendered_plain && appt?.confirmation_status === "confirmed") {
             effectiveBody = String(row.body_rendered_plain).trim();
-          } else if (appt?.confirmation_status === "declined") {
+          } else if (row.body_rendered_plain && appt?.confirmation_status === "declined") {
             // They already said no -- don't keep texting about it.
             await supabaseAdmin
               .from("sms_outbound_queue")
@@ -128,7 +150,11 @@ export async function GET(request: Request) {
         // Normalizing here (not just at each queue-writer) guarantees every
         // send is cleaned up regardless of which route queued it — cheap
         // and a no-op if the text is already plain ASCII.
-        const messageBody = normalizeSmsText(effectiveBody);
+        // Always resolved (to "" when there's no groomer or no
+        // appointment), so a raw placeholder can never reach a client.
+        const messageBody = normalizeSmsText(
+          fillGroomerToken(effectiveBody, groomerName)
+        );
 
         if (!messageBody) {
           await supabaseAdmin
