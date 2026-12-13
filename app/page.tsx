@@ -45,8 +45,8 @@ export default function HomePage() {
               <p className="eyebrow">Mobile Grooming Software</p>
 
               <h1 className="mt-4 text-4xl font-extrabold leading-[1.05] tracking-tight text-[var(--text-primary)] sm:text-5xl lg:text-6xl">
-                Run your grooming business{" "}
-                <span className="gradient-text">without the chaos</span>
+                Groom more.{" "}
+                <span className="gradient-text">Manage less.</span>
               </h1>
 
               <p className="mt-6 max-w-lg text-lg leading-8 text-[var(--text-secondary)]">

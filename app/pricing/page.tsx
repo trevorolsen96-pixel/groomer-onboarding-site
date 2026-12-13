@@ -65,7 +65,7 @@ export default function PricingPage() {
         <p className="mx-auto mt-6 max-w-2xl text-lg leading-8 text-[var(--text-secondary)]">
           Every Wagzly plan includes the full scheduling system. Basic gives
           your team the essentials, while Pro adds the tools you need to scale.
-          Both plans include a 14-day free trial — no credit card required.
+          Both plans include a 14-day free trial, and you won't be charged until it ends.
         </p>
       </section>
 

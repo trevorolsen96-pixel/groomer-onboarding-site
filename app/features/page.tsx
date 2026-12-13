@@ -336,7 +336,7 @@ export default function FeaturesPage() {
               Ready to get started?
             </h2>
             <p className="mx-auto mt-4 max-w-xl text-[var(--text-secondary)]">
-              Try every feature free for 14 days. No credit card required to start.
+              Try every feature free for 14 days. You won't be charged until your trial ends.
             </p>
             <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
               <Link href="/create-account" className="primary-button">Start 14-day free trial</Link>
