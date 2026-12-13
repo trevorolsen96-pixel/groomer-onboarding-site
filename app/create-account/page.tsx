@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { PlanCell } from "../../components/Icons";
+import { changed } from "../../lib/audit-changes";
+import Hl from "../../components/Hl";
 import { FormEvent, useState } from "react";
 
 type WagzlyPlan = "basic" | "pro";
@@ -13,14 +15,15 @@ const comparisonRows = [
   ["Services, add-ons, notes & flags", "paw", "paw"],
   ["Appointment reminders", "paw", "paw"],
   ["Mileage tracking", "paw", "paw"],
-  ["Team accounts", "2 (1 owner + 1 groomer)", "Unlimited"],
+  [changed("Logins"), changed("1 owner"), changed("Owner + unlimited groomers")],
   ["Vehicles / vans", "1", "Unlimited"],
   ["SMS credits", "400/mo", "1,500/mo"],
-  ["Payment links", "0.5% fee", "No fee"],
-  ["Card on file", "0.5% fee", "No fee"],
-  ["Expenses / finance tools", "—", "paw"],
+  ["Payment links", changed("0.5% Wagzly fee"), changed("No Wagzly fee")],
+  ["Card on file", changed("0.5% Wagzly fee"), changed("No Wagzly fee")],
+  [changed("Expense tracking"), "—", "paw"],
   ["Message pack add-ons", "—", "paw"],
-  ["Data import (MoeGo & more)", "paw", "paw"],
+  [changed("Invoices & tip tracking"), "paw", "paw"],
+  [changed("Data import (MoeGo & Groomer.io)"), "paw", "paw"],
 ];
 
 export default function CreateAccountPage() {
@@ -86,9 +89,12 @@ export default function CreateAccountPage() {
           </h1>
 
           <p className="mt-5 text-lg leading-8 text-[var(--text-secondary)]">
-            Every Wagzly plan includes the full scheduling system. Basic
-            gives your team the essentials. Pro adds growth tools, unlimited
-            staff, multiple vans, payments, and more texting power.
+            Every Wagzly plan includes the full scheduling system.{" "}
+            <mark className="audit-change">
+              Basic gives the business owner the essentials. Pro adds groomer
+              logins for unlimited staff, unlimited vans, payments with no
+              Wagzly fee, expense tracking, and more texting power.
+            </mark>
           </p>
         </div>
 
@@ -97,7 +103,7 @@ export default function CreateAccountPage() {
             selected={selectedPlan === "basic"}
             title="Wagzly Basic"
             price="$39.99/month"
-            subtitle="For small grooming teams"
+            subtitle={changed("For solo groomers")}
             description="Everything you need to run your grooming business with appointments, customers, pets, reminders, and daily scheduling tools."
             onClick={() => setSelectedPlan("basic")}
           />
@@ -107,7 +113,7 @@ export default function CreateAccountPage() {
             title="Wagzly Pro"
             price="$89.99/month"
             subtitle="For groomers ready to grow"
-            description="Everything in Basic, plus more texting power, payment tools, unlimited staff, unlimited vans, and features designed to help you scale."
+            description={changed("Everything in Basic, plus groomer logins for unlimited staff, unlimited vans, payments with no Wagzly fee, expense tracking, and more texting power.")}
             badge="Best for teams"
             onClick={() => setSelectedPlan("pro")}
           />
@@ -148,7 +154,7 @@ export default function CreateAccountPage() {
                 {comparisonRows.map(([feature, basic, pro]) => (
                   <tr key={feature} className="border-t border-black/5">
                     <td className="px-4 py-3 font-semibold text-[var(--text-primary)]">
-                      {feature}
+                      <Hl>{feature}</Hl>
                     </td>
                     <td className="px-4 py-3 text-center text-[var(--text-secondary)]">
                       <FeatureValue value={basic} />
@@ -357,10 +363,10 @@ function PlanCard({
         14-day free trial
       </p>
       <p className="mt-3 font-bold text-[var(--text-primary)] sm:mt-5">
-  {subtitle}
+  <Hl>{subtitle}</Hl>
 </p>
 <p className="mt-1 text-sm leading-5 text-[var(--text-secondary)] sm:mt-2 sm:leading-6">
-  {description}
+  <Hl>{description}</Hl>
 </p>
     </button>
   );
@@ -375,5 +381,5 @@ function FeatureValue({ value }: { value: string }) {
     return <PlanCell value={false} />;
   }
 
-  return <span className="font-bold text-[var(--text-primary)]">{value}</span>;
+  return <span className="font-bold text-[var(--text-primary)]"><Hl>{value}</Hl></span>;
 }

@@ -18,6 +18,8 @@ import {
   VanIcon,
 } from "../components/Icons";
 import { faqs } from "../lib/faq-data";
+import { changed } from "../lib/audit-changes";
+import Hl from "../components/Hl";
 
 const demoBookingUrl = "https://calendar.app.google/wwNEKQs1KnJEaxbz6";
 
@@ -127,7 +129,7 @@ export default function HomePage() {
               <span className="icon-tile shrink-0">{icon}</span>
               <div>
                 <p className="font-bold text-[var(--text-primary)]">{title}</p>
-                <p className="mt-1 text-sm leading-6 text-[var(--text-secondary)]">{desc}</p>
+                <p className="mt-1 text-sm leading-6 text-[var(--text-secondary)]"><Hl>{desc}</Hl></p>
               </div>
             </div>
           ))}
@@ -156,7 +158,7 @@ export default function HomePage() {
             >
               <span className="icon-tile">{icon}</span>
               <h3 className="mt-5 text-lg font-bold text-[var(--text-primary)]">{title}</h3>
-              <p className="mt-2 max-w-md text-sm leading-6 text-[var(--text-secondary)]">{desc}</p>
+              <p className="mt-2 max-w-md text-sm leading-6 text-[var(--text-secondary)]"><Hl>{desc}</Hl></p>
             </Reveal>
           ))}
         </div>
@@ -203,7 +205,7 @@ export default function HomePage() {
                   </span>
                   <div>
                     <h3 className="font-bold">{title}</h3>
-                    <p className="mt-1 text-sm leading-6 text-white/75">{desc}</p>
+                    <p className="mt-1 text-sm leading-6 text-white/75"><Hl>{desc}</Hl></p>
                   </div>
                 </Reveal>
               ))}
@@ -244,8 +246,11 @@ export default function HomePage() {
             </h2>
             <p className="mx-auto mt-4 max-w-2xl text-[var(--text-secondary)]">
               Owners run the business. Groomers see only what they need to get
-              through their day. Everyone gets their own login with the right
-              level of access.
+              through their day.{" "}
+              <mark className="audit-change">
+                On Pro (and during your free trial), every groomer gets their
+                own login with the access you choose.
+              </mark>
             </p>
           </Reveal>
 
@@ -267,14 +272,14 @@ export default function HomePage() {
               delay={100}
               icon={<ScissorsIcon className="h-6 w-6" />}
               title="Groomer"
-              intro="A focused view of their own day, without the clutter."
+              intro={changed("A focused view of their own day, without the clutter. Groomer logins are included with Pro.")}
               items={[
                 "View their own appointments for the day",
-                "See their weekly schedule at a glance",
+                changed("Jump to any upcoming day from the week strip or calendar"),
                 "Access route maps and navigation",
                 "Clock in and out of appointments",
               ]}
-              note="Groomers can't see other groomers' schedules, finances, or business settings."
+              note={changed("By default, groomers can't see client records, finances, other groomers' schedules, or business settings. You can choose to let each groomer view clients, message clients, or book their own appointments.")}
             />
           </div>
         </section>
@@ -296,13 +301,13 @@ export default function HomePage() {
         <div className="mt-12 grid gap-6 md:grid-cols-2">
           <Reveal className="soft-card flex flex-col p-8">
             <h3 className="text-lg font-bold text-[var(--text-primary)]">Basic</h3>
-            <p className="mt-1 text-sm text-[var(--text-secondary)]">For solo groomers and small teams</p>
+            <p className="mt-1 text-sm text-[var(--text-secondary)]"><mark className="audit-change">For solo groomers</mark></p>
             <p className="mt-5 text-4xl font-extrabold text-[var(--text-primary)]">
               $39.99<span className="text-base font-semibold text-[var(--text-secondary)]">/mo</span>
             </p>
             <ul className="check-list mt-6 flex-1 space-y-3 text-sm text-[var(--text-secondary)]">
               {basicHighlights.map((f) => (
-                <li key={f}><Check />{f}</li>
+                <li key={f}><Check /><span><Hl>{f}</Hl></span></li>
               ))}
             </ul>
             <Link href="/create-account" className="secondary-button mt-8 w-full">
@@ -328,7 +333,7 @@ export default function HomePage() {
             </p>
             <ul className="check-list mt-6 flex-1 space-y-3 text-sm text-[var(--text-secondary)]">
               {proHighlights.map((f) => (
-                <li key={f}><Check />{f}</li>
+                <li key={f}><Check /><span><Hl>{f}</Hl></span></li>
               ))}
             </ul>
             <Link href="/create-account" className="primary-button mt-8 w-full">
@@ -478,15 +483,15 @@ function RoleCard({
     <Reveal delay={delay} className="soft-card flex flex-col p-8">
       <span className="icon-tile">{icon}</span>
       <h3 className="mt-5 text-xl font-bold text-[var(--text-primary)]">{title}</h3>
-      <p className="mt-2 text-sm text-[var(--text-secondary)]">{intro}</p>
+      <p className="mt-2 text-sm text-[var(--text-secondary)]"><Hl>{intro}</Hl></p>
       <ul className="check-list mt-6 space-y-3 text-sm text-[var(--text-secondary)]">
         {items.map((item) => (
-          <li key={item}><Check />{item}</li>
+          <li key={item}><Check /><span><Hl>{item}</Hl></span></li>
         ))}
       </ul>
       {note ? (
         <p className="mt-6 rounded-2xl bg-[var(--soft-surface)] px-4 py-3 text-sm text-[var(--text-secondary)]">
-          {note}
+          <Hl>{note}</Hl>
         </p>
       ) : null}
     </Reveal>
@@ -498,7 +503,7 @@ function RoleCard({
 const pillars = [
   {
     title: "Effortless Scheduling",
-    desc: "Day, week, and route views for your whole team.",
+    desc: changed("Day board, month calendar, and route map for your whole team."),
     icon: <CalendarIcon />,
   },
   {
@@ -526,7 +531,7 @@ const promises = [
   },
   {
     title: "Switch without starting over",
-    desc: "Bring your clients and pets over from MoeGo and other tools on any plan.",
+    desc: changed("Bring your clients and pets over from MoeGo or Groomer.io on any plan."),
     icon: <ImportIcon />,
   },
   {
@@ -557,17 +562,18 @@ const steps = [
 const basicHighlights = [
   "Full appointment scheduling & route planning",
   "Client & pet profiles with service history",
+  changed("Invoices, tip tracking & business snapshot"),
   "Automated reminders, 400 SMS / month",
-  "1 owner + 1 groomer account, 1 van",
-  "Payments & card on file (0.5% fee)",
+  changed("1 owner login and 1 van (groomer logins are on Pro)"),
+  changed("Payments & card on file (0.5% Wagzly fee)"),
 ];
 
 const proHighlights = [
   "Everything in Basic",
   "Unlimited staff accounts & vans",
   "1,500 SMS / month, plus add-on packs",
-  "Payments, card on file & invoicing, no per-payment fee",
-  "Expense, tip tracking & business insights",
+  changed("Payments & card on file with no Wagzly fee"),
+  changed("Expense tracking"),
 ];
 
 const bentoFeatures: {
@@ -578,13 +584,13 @@ const bentoFeatures: {
 }[] = [
   {
     title: "Effortless Scheduling",
-    desc: "Drag-and-drop day, week, and list views with conflict checks built in, so you can see your whole team's day at a glance.",
+    desc: changed("A drag-and-drop day board and month calendar with conflict checks built in, so you can see your whole team's day at a glance."),
     span: "sm:col-span-2 lg:col-span-2",
     icon: <CalendarIcon />,
   },
   {
     title: "Automated Reminders",
-    desc: "Text and push reminders go out on their own, and clients confirm with a reply. Opt-outs are handled for you.",
+    desc: changed("Text reminders go out on their own, and clients confirm with a reply. Opt-outs are handled for you."),
     icon: <ChatIcon />,
   },
   {

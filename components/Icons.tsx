@@ -1,3 +1,5 @@
+import Hl from "./Hl";
+
 // Small line icons shared by the marketing pages, in the same style as
 // the icons on the convention banner (rounded strokes, no fills).
 
@@ -153,5 +155,5 @@ export function PlanCell({ value }: { value: boolean | string }) {
       </span>
     );
   }
-  return <span>{value}</span>;
+  return <span><Hl>{value}</Hl></span>;
 }
