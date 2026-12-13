@@ -3,6 +3,20 @@ import Link from "next/link";
 import HomeCtas from "../components/HomeCtas";
 import Reveal from "../components/Reveal";
 import FaqAccordion from "../components/FaqAccordion";
+import {
+  ArrowRightIcon,
+  BriefcaseIcon,
+  CalendarIcon,
+  CardIcon,
+  ChatIcon,
+  Check,
+  HeartIcon,
+  ImportIcon,
+  PinIcon,
+  ScissorsIcon,
+  UserIcon,
+  VanIcon,
+} from "../components/Icons";
 import { faqs } from "../lib/faq-data";
 
 const demoBookingUrl = "https://calendar.app.google/wwNEKQs1KnJEaxbz6";
@@ -31,44 +45,63 @@ export default function HomePage() {
       {/* ── Hero ── */}
       <section className="relative overflow-hidden">
         <div
-          className="bg-blob h-72 w-72 opacity-25"
-          style={{ top: "-4rem", left: "-6rem", background: "var(--mauve-secondary)" }}
+          className="bg-blob h-80 w-80 opacity-30"
+          style={{ top: "-6rem", left: "-8rem", background: "var(--mauve-secondary)" }}
         />
         <div
-          className="bg-blob h-96 w-96 opacity-20"
-          style={{ top: "2rem", right: "-8rem", background: "var(--rose-primary)" }}
+          className="bg-blob h-[28rem] w-[28rem] opacity-25"
+          style={{ top: "4rem", right: "-10rem", background: "var(--rose-bright)" }}
         />
 
-        <div className="relative z-10 mx-auto max-w-6xl px-6 pb-12 pt-8 lg:pb-24 lg:pt-14">
-          <div className="grid items-center gap-12 lg:grid-cols-2">
+        <div className="relative z-10 mx-auto max-w-6xl px-6 pb-16 pt-10 lg:pb-24 lg:pt-16">
+          <div className="grid items-center gap-14 lg:grid-cols-[1.05fr_0.95fr]">
             <div>
-              <p className="eyebrow">Mobile Grooming Software</p>
+              <p className="eyebrow">All-in-one grooming software</p>
 
-              <h1 className="mt-4 text-4xl font-extrabold leading-[1.05] tracking-tight text-[var(--text-primary)] sm:text-5xl lg:text-6xl">
-                Groom more.{" "}
+              <h1 className="mt-5 text-5xl font-extrabold leading-[1.02] tracking-tight sm:text-6xl lg:text-7xl">
+                Groom more.
+                <br />
                 <span className="gradient-text">Manage less.</span>
               </h1>
 
               <p className="mt-6 max-w-lg text-lg leading-8 text-[var(--text-secondary)]">
-                Wagzly helps mobile groomers manage schedules, clients,
-                onboarding, reminders, and payments, all in one clean,
-                simple app.
+                Scheduling, client and pet records, payments, and automated
+                reminders in one simple app, built for mobile groomers.
               </p>
 
               <HomeCtas demoBookingUrl={demoBookingUrl} />
             </div>
 
-            <div className="relative flex items-center justify-center">
-              <Image
-                src="/images/app/banner.png"
-                alt="Wagzly app in action"
-                width={640}
-                height={360}
-                className="w-full rounded-3xl shadow-2xl"
-                priority
+            {/* Real app screens instead of a marketing graphic */}
+            <div className="relative mx-auto flex w-full max-w-md items-end justify-center">
+              <div
+                className="absolute inset-x-6 bottom-6 top-16 rounded-[3rem] opacity-90"
+                style={{
+                  background:
+                    "linear-gradient(160deg, var(--soft-surface), var(--mauve-secondary))",
+                }}
               />
+              <div className="phone-frame relative z-10 w-[46%] -rotate-6 translate-y-6">
+                <Image
+                  src="/images/app/screen-schedule.png"
+                  alt="Wagzly schedule screen"
+                  width={706}
+                  height={1494}
+                  className="block w-full"
+                />
+              </div>
+              <div className="phone-frame relative z-20 -ml-8 w-[52%]">
+                <Image
+                  src="/images/app/screen-dashboard.png"
+                  alt="Wagzly dashboard screen"
+                  width={706}
+                  height={1494}
+                  className="block w-full"
+                  priority
+                />
+              </div>
 
-              <div className="float-chip -bottom-4 left-2 max-w-[85%] text-xs sm:-bottom-6 sm:left-4 sm:max-w-none sm:text-sm">
+              <div className="float-chip -bottom-5 left-0 z-30 text-xs sm:left-2 sm:text-sm">
                 <span className="float-dot shrink-0" />
                 <span className="font-semibold text-[var(--text-primary)]">
                   Reminder confirmed by client
@@ -79,353 +112,242 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ── Find a Groomer CTA ── */}
-      <div className="bg-[var(--soft-surface)]">
-        <section className="mx-auto max-w-6xl px-6 py-14">
-          <Reveal className="soft-card overflow-hidden p-0">
-            <div className="grid items-center gap-0 lg:grid-cols-2">
-              <div className="p-8 lg:p-12">
-                <p className="eyebrow">For pet owners</p>
-                <h2 className="mt-3 text-3xl font-bold leading-tight text-[var(--text-primary)]">
-                  Find a mobile groomer near you
-                </h2>
-                <p className="mt-4 text-[var(--text-secondary)] leading-7">
-                  Browse Wagzly-powered groomers in your area, view their services, and request an appointment, entirely online.
-                </p>
-                <div className="mt-7 flex flex-wrap gap-4">
-                  <Link
-                    href="/book"
-                    className="primary-button inline-flex items-center gap-2"
-                  >
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5">
-                      <path d="M21 10c0 6-9 13-9 13S3 16 3 10a9 9 0 0118 0z" /><circle cx="12" cy="10" r="3" />
-                    </svg>
-                    Find a Groomer
-                  </Link>
-                </div>
-                <div className="mt-6 flex flex-wrap gap-5">
-                  {[
-                    "Search by zip code",
-                    "Book online 24/7",
-                    "Request your preferred time",
-                  ].map((item) => (
-                    <div key={item} className="flex items-center gap-2 text-sm text-[var(--text-secondary)]">
-                      <span className="font-bold text-[var(--rose-primary)]">✓</span>
-                      {item}
-                    </div>
-                  ))}
-                </div>
-              </div>
-              <div className="flex items-center justify-center bg-[var(--soft-surface)] p-10 lg:h-full">
-                <div className="text-center">
-                  <div className="mx-auto flex h-24 w-24 items-center justify-center rounded-3xl bg-white shadow-md">
-                    <span className="text-5xl">🐾</span>
-                  </div>
-                  <p className="mt-5 text-xl font-bold text-[var(--text-primary)]">Your dog deserves the best</p>
-                  <p className="mt-2 text-sm text-[var(--text-secondary)]">
-                    Mobile groomers come to you, with no travel stress for your pet.
-                  </p>
-                </div>
+      {/* ── Four pillars (same four as the banner) ── */}
+      <section className="border-y border-[var(--divider-soft)] bg-white">
+        <div className="mx-auto grid max-w-6xl gap-6 px-6 py-10 sm:grid-cols-2 lg:grid-cols-4">
+          {pillars.map(({ title, desc, icon }) => (
+            <div key={title} className="flex items-start gap-4">
+              <span className="icon-tile shrink-0">{icon}</span>
+              <div>
+                <p className="font-bold text-[var(--text-primary)]">{title}</p>
+                <p className="mt-1 text-sm leading-6 text-[var(--text-secondary)]">{desc}</p>
               </div>
             </div>
-          </Reveal>
-        </section>
-      </div>
+          ))}
+        </div>
+      </section>
 
       {/* ── Features ── */}
-      <div className="bg-[var(--soft-surface)]">
-        <section id="features" className="mx-auto max-w-6xl px-6 py-16">
-          <Reveal className="text-center">
-            <p className="eyebrow justify-center">What&apos;s inside</p>
-            <h2 className="mt-3 text-3xl font-bold text-[var(--text-primary)] sm:text-4xl">
-              Everything you need to run your grooming business
-            </h2>
-          </Reveal>
-
-          <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {bentoFeatures.map(({ title, desc, icon, span, preview }, i) => (
-              <Reveal
-                key={title}
-                delay={i * 80}
-                className={`bento-card p-6 ${span ?? ""}`}
-              >
-                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[var(--soft-surface)] text-[var(--rose-primary)]">
-                  {icon}
-                </div>
-                <h3 className="mt-4 text-lg font-bold text-[var(--text-primary)]">{title}</h3>
-                <p className="mt-2 max-w-md text-sm leading-6 text-[var(--text-secondary)]">{desc}</p>
-                {preview}
-              </Reveal>
-            ))}
-          </div>
-
-          <div className="mt-10 text-center">
-            <Link href="/features" className="secondary-button inline-flex items-center gap-2">
-              See all features
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-              </svg>
-            </Link>
-          </div>
-        </section>
-      </div>
-
-      {/* ── App screenshots ── */}
-      <section className="mx-auto max-w-6xl px-6 py-16">
+      <section id="features" className="mx-auto max-w-6xl px-6 py-20">
         <Reveal className="text-center">
-          <p className="eyebrow justify-center">The app</p>
-          <h2 className="mt-3 text-3xl font-bold text-[var(--text-primary)] sm:text-4xl">
-            See Wagzly in action
+          <p className="eyebrow justify-center">What&apos;s inside</p>
+          <h2 className="mt-3 text-3xl font-bold sm:text-4xl">
+            Everything your grooming day needs
           </h2>
-          <p className="mx-auto mt-3 max-w-xl text-[var(--text-secondary)]">
-            A clean, focused experience built for busy grooming days.
+          <p className="mx-auto mt-4 max-w-2xl text-[var(--text-secondary)]">
+            One app for the business owner and every groomer on the road, from
+            the first booking to the final payment.
           </p>
         </Reveal>
 
-        {/* Mobile: horizontal scroll carousel */}
-        <div className="mt-14 sm:hidden">
-          <div className="flex snap-x snap-mandatory gap-6 overflow-x-auto pb-4 px-6" style={{scrollbarWidth: "none"}}>
-            {[
-              { src: "/images/app/screen-clients.png", label: "Clients & Pets", alt: "Clients and Pets screen" },
-              { src: "/images/app/screen-dashboard.png", label: "Dashboard", alt: "Dashboard screen", featured: true },
-              { src: "/images/app/screen-schedule.png", label: "Schedule", alt: "Schedule screen" },
-            ].map((screen) => (
-              <div key={screen.src} className="flex shrink-0 snap-center flex-col items-center gap-3">
-                <div className={`w-52 overflow-hidden rounded-[2.5rem] border-[5px] border-gray-900 bg-gray-900 ${screen.featured ? "shadow-2xl ring-4 ring-[var(--rose-primary)]/20" : "shadow-xl"}`}>
-                  <Image src={screen.src} alt={screen.alt} width={706} height={1494} className="block w-full" />
-                </div>
-                <p className={`text-sm font-semibold ${screen.featured ? "text-[var(--rose-primary)]" : "text-[var(--text-secondary)]"}`}>{screen.label}</p>
-              </div>
-            ))}
-          </div>
-          <p className="mt-1 text-center text-xs text-[var(--text-secondary)]">← swipe to explore →</p>
+        <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {bentoFeatures.map(({ title, desc, icon, span, preview }, i) => (
+            <Reveal
+              key={title}
+              delay={i * 80}
+              className={`bento-card p-7 ${span ?? ""}`}
+            >
+              <span className="icon-tile">{icon}</span>
+              <h3 className="mt-5 text-lg font-bold text-[var(--text-primary)]">{title}</h3>
+              <p className="mt-2 max-w-md text-sm leading-6 text-[var(--text-secondary)]">{desc}</p>
+              {preview}
+            </Reveal>
+          ))}
         </div>
 
-        {/* Desktop: tilted layout */}
-        <div className="mt-14 hidden items-end justify-center gap-6 lg:gap-10 sm:flex">
-          <div className="flex flex-col items-center gap-3" style={{transform: "rotate(-5deg) translateY(20px)"}}>
-            <div className="w-44 overflow-hidden rounded-[2.5rem] border-[5px] border-gray-900 bg-gray-900 shadow-xl">
-              <Image src="/images/app/screen-clients.png" alt="Clients and Pets screen" width={706} height={1494} className="block w-full" />
+        <div className="mt-10 text-center">
+          <Link href="/features" className="secondary-button inline-flex items-center gap-2">
+            See all features
+            <ArrowRightIcon />
+          </Link>
+        </div>
+      </section>
+
+      {/* ── Built with groomers ── */}
+      {/* When you have groomer testimonials, add them as a row of quote cards
+          at the bottom of this section. */}
+      <section className="plum-band">
+        <div className="relative z-10 mx-auto max-w-6xl px-6 py-20">
+          <div className="grid items-center gap-12 lg:grid-cols-2">
+            <Reveal>
+              <p className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--mauve-secondary)]">
+                Our promise
+              </p>
+              <h2 className="mt-4 text-4xl font-extrabold leading-tight sm:text-5xl">
+                Built with groomers.
+                <br />
+                <span className="text-[var(--mauve-secondary)]">Made for groomers.</span>
+              </h2>
+              <p className="mt-6 max-w-lg text-lg leading-8 text-white/80">
+                Wagzly isn&apos;t generic booking software with a dog on the
+                logo. Every screen is shaped by working mobile groomers, around
+                vans, drive times, and long days on the road.
+              </p>
+            </Reveal>
+
+            <div className="grid gap-4">
+              {promises.map(({ title, desc, icon }, i) => (
+                <Reveal
+                  key={title}
+                  delay={i * 100}
+                  className="flex items-start gap-4 rounded-3xl border border-white/10 bg-white/[0.06] p-5 backdrop-blur"
+                >
+                  <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/10 text-[var(--mauve-secondary)]">
+                    {icon}
+                  </span>
+                  <div>
+                    <h3 className="font-bold">{title}</h3>
+                    <p className="mt-1 text-sm leading-6 text-white/75">{desc}</p>
+                  </div>
+                </Reveal>
+              ))}
             </div>
-            <p className="text-sm font-semibold text-[var(--text-secondary)]">Clients &amp; Pets</p>
-          </div>
-          <div className="flex flex-col items-center gap-3">
-            <div className="w-52 overflow-hidden rounded-[2.5rem] border-[5px] border-gray-900 bg-gray-900 shadow-2xl ring-4 ring-[var(--rose-primary)]/20">
-              <Image src="/images/app/screen-dashboard.png" alt="Dashboard screen" width={706} height={1494} className="block w-full" />
-            </div>
-            <p className="text-sm font-semibold text-[var(--rose-primary)]">Dashboard</p>
-          </div>
-          <div className="flex flex-col items-center gap-3" style={{transform: "rotate(5deg) translateY(20px)"}}>
-            <div className="w-44 overflow-hidden rounded-[2.5rem] border-[5px] border-gray-900 bg-gray-900 shadow-xl">
-              <Image src="/images/app/screen-schedule.png" alt="Schedule screen" width={706} height={1494} className="block w-full" />
-            </div>
-            <p className="text-sm font-semibold text-[var(--text-secondary)]">Schedule</p>
           </div>
         </div>
       </section>
 
       {/* ── How it works ── */}
-      <div className="bg-[var(--soft-surface)]">
-        <section className="mx-auto max-w-6xl px-6 py-16">
-          <Reveal className="text-center">
-            <p className="eyebrow justify-center">Getting started</p>
-            <h2 className="mt-3 text-3xl font-bold text-[var(--text-primary)] sm:text-4xl">
-              Up and running in minutes
-            </h2>
-          </Reveal>
-
-          <div className="mt-12 grid gap-6 sm:grid-cols-3">
-            {steps.map(({ number, title, desc }, i) => (
-              <Reveal key={number} delay={i * 100} className="rounded-3xl bg-white p-6 shadow-sm">
-                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--rose-primary)] text-sm font-bold text-white">
-                  {number}
-                </div>
-                <h3 className="mt-4 text-lg font-bold text-[var(--text-primary)]">{title}</h3>
-                <p className="mt-2 text-sm leading-6 text-[var(--text-secondary)]">{desc}</p>
-              </Reveal>
-            ))}
-          </div>
-        </section>
-      </div>
-
-      {/* ── Built for Teams ── */}
-      <section className="mx-auto max-w-6xl px-6 py-16">
+      <section className="mx-auto max-w-6xl px-6 py-20">
         <Reveal className="text-center">
-          <p className="eyebrow justify-center">Two roles, one platform</p>
-          <h2 className="mt-3 text-3xl font-bold text-[var(--text-primary)] sm:text-4xl">
-            Built for how grooming businesses actually work
+          <p className="eyebrow justify-center">Getting started</p>
+          <h2 className="mt-3 text-3xl font-bold sm:text-4xl">
+            Up and running in minutes
           </h2>
-          <p className="mx-auto mt-4 max-w-2xl text-[var(--text-secondary)]">
-            The business owner manages everything. The groomer sees only what they
-            need to get through their day. Each person gets their own login with the
-            right level of access.
-          </p>
         </Reveal>
 
-        <div className="mt-12 grid gap-6 lg:grid-cols-2">
-          <Reveal className="soft-card p-8">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--rose-primary)]/10 text-2xl">
-              👔
-            </div>
-            <h3 className="mt-5 text-xl font-bold text-[var(--text-primary)]">Business Owner</h3>
-            <p className="mt-2 text-sm text-[var(--text-secondary)]">
-              Full control over your grooming business from one dashboard.
+        <div className="mt-12 grid gap-6 sm:grid-cols-3">
+          {steps.map(({ number, title, desc }, i) => (
+            <Reveal key={number} delay={i * 100} className="soft-card p-7">
+              <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--rose-primary)] text-base font-extrabold text-white shadow-[0_8px_20px_rgba(217,21,106,0.3)]">
+                {number}
+              </div>
+              <h3 className="mt-5 text-lg font-bold text-[var(--text-primary)]">{title}</h3>
+              <p className="mt-2 text-sm leading-6 text-[var(--text-secondary)]">{desc}</p>
+            </Reveal>
+          ))}
+        </div>
+      </section>
+
+      {/* ── Built for Teams ── */}
+      <div className="bg-[var(--soft-surface)]">
+        <section className="mx-auto max-w-6xl px-6 py-20">
+          <Reveal className="text-center">
+            <p className="eyebrow justify-center">Two roles, one platform</p>
+            <h2 className="mt-3 text-3xl font-bold sm:text-4xl">
+              Built for how grooming businesses actually work
+            </h2>
+            <p className="mx-auto mt-4 max-w-2xl text-[var(--text-secondary)]">
+              Owners run the business. Groomers see only what they need to get
+              through their day. Everyone gets their own login with the right
+              level of access.
             </p>
-            <ul className="mt-5 space-y-2.5">
-              {[
+          </Reveal>
+
+          <div className="mt-12 grid gap-6 lg:grid-cols-2">
+            <RoleCard
+              icon={<BriefcaseIcon className="h-6 w-6" />}
+              title="Business Owner"
+              intro="Full control of your grooming business from one dashboard."
+              items={[
                 "Manage all appointments and scheduling",
                 "View and edit client & pet records",
                 "Track finances, payments, and expenses",
-                "Manage fleet vehicles and mileage reports",
+                "Manage vans, mileage, and reports",
                 "Configure business settings and SMS",
                 "Invite groomers and manage staff access",
-              ].map((item) => (
-                <li key={item} className="flex items-center gap-2.5 text-sm text-[var(--text-secondary)]">
-                  <span className="font-bold text-[var(--rose-primary)]">✓</span> {item}
-                </li>
-              ))}
-            </ul>
-          </Reveal>
-
-          <Reveal delay={100} className="soft-card p-8">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--rose-primary)]/10 text-2xl">
-              ✂️
-            </div>
-            <h3 className="mt-5 text-xl font-bold text-[var(--text-primary)]">Groomer</h3>
-            <p className="mt-2 text-sm text-[var(--text-secondary)]">
-              A focused view of their schedule, with no distractions or clutter.
-            </p>
-            <ul className="mt-5 space-y-2.5">
-              {[
+              ]}
+            />
+            <RoleCard
+              delay={100}
+              icon={<ScissorsIcon className="h-6 w-6" />}
+              title="Groomer"
+              intro="A focused view of their own day, without the clutter."
+              items={[
                 "View their own appointments for the day",
                 "See their weekly schedule at a glance",
                 "Access route maps and navigation",
                 "Clock in and out of appointments",
-                "Cannot view other groomers' schedules",
-                "Cannot access finances or business settings",
-              ].map((item) => (
-                <li key={item} className="flex items-center gap-2.5 text-sm text-[var(--text-secondary)]">
-                  <span className="font-bold text-[var(--rose-primary)]">✓</span> {item}
-                </li>
-              ))}
-            </ul>
-          </Reveal>
-        </div>
-      </section>
+              ]}
+              note="Groomers can't see other groomers' schedules, finances, or business settings."
+            />
+          </div>
+        </section>
+      </div>
 
-      {/* ── Pricing ── */}
-      <section id="pricing" className="mx-auto max-w-6xl px-6 py-16">
+      {/* ── Pricing summary (full details live on /pricing) ── */}
+      <section id="pricing" className="mx-auto max-w-5xl px-6 py-20">
         <Reveal className="text-center">
-          <h2 className="text-3xl font-bold text-[var(--text-primary)] sm:text-4xl">
-            Simple pricing
+          <p className="eyebrow justify-center">Pricing</p>
+          <h2 className="mt-3 text-3xl font-bold sm:text-4xl">
+            Simple, honest pricing
           </h2>
-          <p className="mx-auto mt-3 max-w-2xl text-[var(--text-secondary)]">
-            Every Wagzly plan includes the full scheduling system. Basic gives
-            your team the essentials, while Pro adds tools to help you scale.
+          <p className="mx-auto mt-4 max-w-2xl text-[var(--text-secondary)]">
+            Every plan includes the full scheduling system and a 14-day free
+            trial. No setup fees, no contracts.
           </p>
         </Reveal>
 
-        <div className="mt-10 grid gap-6 lg:grid-cols-2">
-          <Reveal className="soft-card p-6">
-            <h3 className="text-xl font-bold text-[var(--text-primary)]">Wagzly Basic</h3>
-            <p className="mt-2 text-3xl font-bold text-[var(--text-primary)]">$39.99/mo</p>
-            <p className="mt-1 text-sm font-bold text-[var(--rose-primary)]">14-day free trial</p>
-            <ul className="mt-5 space-y-2.5">
-              {basicFeatures.map((f) => (
-                <li key={f} className="flex items-start gap-2 text-sm text-[var(--text-secondary)]">
-                  <span className="mt-0.5 font-bold text-[var(--rose-primary)]">&#10003;</span>
-                  {f}
-                </li>
+        <div className="mt-12 grid gap-6 md:grid-cols-2">
+          <Reveal className="soft-card flex flex-col p-8">
+            <h3 className="text-lg font-bold text-[var(--text-primary)]">Basic</h3>
+            <p className="mt-1 text-sm text-[var(--text-secondary)]">For solo groomers and small teams</p>
+            <p className="mt-5 text-4xl font-extrabold text-[var(--text-primary)]">
+              $39.99<span className="text-base font-semibold text-[var(--text-secondary)]">/mo</span>
+            </p>
+            <ul className="check-list mt-6 flex-1 space-y-3 text-sm text-[var(--text-secondary)]">
+              {basicHighlights.map((f) => (
+                <li key={f}><Check />{f}</li>
               ))}
             </ul>
+            <Link href="/create-account" className="secondary-button mt-8 w-full">
+              Start free trial
+            </Link>
           </Reveal>
 
           <Reveal
             delay={100}
-            className="relative overflow-hidden rounded-[22px] border-2 border-[var(--rose-primary)] bg-[var(--warm-surface)] p-6 shadow-[0_20px_48px_rgba(197,143,161,0.28)]"
+            className="relative flex flex-col overflow-hidden rounded-[22px] border-2 border-[var(--rose-primary)] bg-white p-8 shadow-[0_24px_56px_rgba(217,21,106,0.18)]"
           >
-            <div
-              className="bg-blob h-40 w-40 opacity-30"
-              style={{ top: "-3rem", right: "-3rem", background: "var(--rose-primary)" }}
-            />
-            <div className="relative z-10">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <h3 className="text-xl font-bold text-[var(--text-primary)]">Wagzly Pro</h3>
-                  <p className="mt-2 text-3xl font-bold text-[var(--text-primary)]">$89.99/mo</p>
-                  <p className="mt-1 text-sm font-bold text-[var(--rose-primary)]">14-day free trial</p>
-                </div>
-                <span className="rounded-full bg-[var(--rose-primary)] px-3 py-1 text-xs font-bold text-white">
-                  Most flexible
-                </span>
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="text-lg font-bold text-[var(--text-primary)]">Pro</h3>
+                <p className="mt-1 text-sm text-[var(--text-secondary)]">For growing teams and fleets</p>
               </div>
-              <ul className="mt-5 space-y-2.5">
-                {proFeatures.map((f) => (
-                  <li key={f} className="flex items-start gap-2 text-sm text-[var(--text-secondary)]">
-                    <span className="mt-0.5 font-bold text-[var(--rose-primary)]">&#10003;</span>
-                    {f}
-                  </li>
-                ))}
-              </ul>
+              <span className="rounded-full bg-[var(--rose-primary)] px-3 py-1 text-xs font-bold text-white">
+                Best for teams
+              </span>
             </div>
+            <p className="mt-5 text-4xl font-extrabold text-[var(--text-primary)]">
+              $89.99<span className="text-base font-semibold text-[var(--text-secondary)]">/mo</span>
+            </p>
+            <ul className="check-list mt-6 flex-1 space-y-3 text-sm text-[var(--text-secondary)]">
+              {proHighlights.map((f) => (
+                <li key={f}><Check />{f}</li>
+              ))}
+            </ul>
+            <Link href="/create-account" className="primary-button mt-8 w-full">
+              Start free trial
+            </Link>
           </Reveal>
         </div>
 
-        <Reveal delay={150} className="mt-6 overflow-hidden rounded-3xl bg-white/70 shadow-sm">
-          <table className="w-full border-collapse text-sm">
-            <thead className="bg-[var(--soft-surface)]">
-              <tr>
-                <th className="px-4 py-3 text-left text-[var(--text-primary)]">Feature</th>
-                <th className="px-4 py-3 text-center text-[var(--text-primary)]">Basic</th>
-                <th className="px-4 py-3 text-center text-[var(--text-primary)]">Pro</th>
-              </tr>
-            </thead>
-            <tbody>
-              {[
-                ["Full appointment scheduling", "🐾", "🐾"],
-                ["Calendar views", "🐾", "🐾"],
-                ["Customer & pet profiles", "🐾", "🐾"],
-                ["Services, add-ons, notes & flags", "🐾", "🐾"],
-                ["Appointment reminders", "🐾", "🐾"],
-                ["Mileage tracking", "🐾", "🐾"],
-                ["Team accounts", "2 (1 owner + 1 groomer)", "Unlimited"],
-                ["Vehicles / vans", "1", "Unlimited"],
-                ["SMS credits", "400/mo", "1500/mo"],
-                ["Payment links", "🐾 (0.5% fee)", "🐾 (no fee)"],
-                ["Card on file", "🐾 (0.5% fee)", "🐾 (no fee)"],
-                ["Expenses / finance tools", "—", "🐾"],
-                ["Message pack add-ons", "—", "🐾"],
-                ["Data import (MoeGo & more)", "🐾", "🐾"],
-              ].map(([feature, basic, pro]) => (
-                <tr key={feature} className="border-t border-black/5">
-                  <td className="px-4 py-3 font-semibold text-[var(--text-primary)]">{feature}</td>
-                  <td className="px-4 py-3 text-center font-bold text-[var(--text-secondary)]">{basic}</td>
-                  <td className="px-4 py-3 text-center font-bold text-[var(--text-secondary)]">{pro}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </Reveal>
-
-        <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
-          <Link href="/create-account" className="primary-button">
-            Start your 14-day trial
-          </Link>
-          <Link href="/pricing" className="secondary-button inline-flex items-center gap-2">
-            Full pricing details
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-            </svg>
+        <div className="mt-8 text-center">
+          <Link
+            href="/pricing"
+            className="inline-flex items-center gap-2 font-bold text-[var(--rose-primary)] hover:text-[var(--rose-primary-dark)]"
+          >
+            Compare every feature
+            <ArrowRightIcon />
           </Link>
         </div>
       </section>
 
       {/* ── FAQ ── */}
       <div className="bg-[var(--soft-surface)]">
-        <section className="mx-auto max-w-6xl px-6 py-16">
+        <section className="mx-auto max-w-6xl px-6 py-20">
           <Reveal className="text-center">
             <p className="eyebrow justify-center">Questions</p>
-            <h2 className="mt-3 text-3xl font-bold text-[var(--text-primary)] sm:text-4xl">
+            <h2 className="mt-3 text-3xl font-bold sm:text-4xl">
               Frequently asked questions
             </h2>
           </Reveal>
@@ -433,67 +355,46 @@ export default function HomePage() {
         </section>
       </div>
 
-      {/* ── CTA / Value props ── */}
-      <section className="mx-auto max-w-5xl px-6 py-16 text-center">
-        <Reveal className="soft-card p-10">
-          <p className="eyebrow justify-center">Built for mobile groomers</p>
-          <h2 className="mt-3 text-3xl font-bold text-[var(--text-primary)]">
-            Ready to simplify your grooming business?
+      {/* ── Final CTA + download, styled like the bottom of the banner ── */}
+      <section id="download" className="pink-band scroll-mt-28">
+        <svg
+          className="wave-divider absolute inset-x-0 top-0 text-[var(--soft-surface)]"
+          viewBox="0 0 1440 56"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          <path
+            fill="currentColor"
+            d="M0 0h1440v20c-180 26-360 36-540 22S540 6 360 14 120 44 0 36z"
+          />
+        </svg>
+        <div className="relative z-10 mx-auto max-w-4xl px-6 pb-20 pt-28 text-center">
+          <h2 className="text-4xl font-extrabold leading-tight sm:text-5xl">
+            Discover Wagzly
           </h2>
-          <p className="mx-auto mt-4 max-w-2xl text-[var(--text-secondary)]">
-            Start your trial and see how Wagzly can help organize your schedule,
-            clients, pets, onboarding, reminders, and payments.
+          <p className="mx-auto mt-5 max-w-xl text-lg leading-8 text-white/90">
+            Try every feature free for 14 days. Cancel anytime from your
+            account, and email support@wagzly.com to reach a real person.
           </p>
-
-          <div className="mt-8 grid gap-4 md:grid-cols-3">
-            <ValueCard
-              icon={
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5">
-                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-                </svg>
-              }
-              title="14-day free trial"
-              body="Explore every feature of your plan before you are ever charged. No surprises."
-            />
-            <ValueCard
-              icon={
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5">
-                  <rect x="3" y="11" width="18" height="11" rx="2" /><path d="M7 11V7a5 5 0 0110 0v4" />
-                </svg>
-              }
-              title="Cancel anytime"
-              body="No contracts, no commitments. Cancel from your account page whenever you want."
-            />
-            <ValueCard
-              icon={
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5">
-                  <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z" />
-                </svg>
-              }
-              title="Real support"
-              body="Email us at support@wagzly.com and you will hear back from a real person."
-            />
+          <div className="mt-9 flex flex-wrap items-center justify-center gap-4">
+            <Link href="/create-account" className="on-brand-button">
+              Start your 14-day trial
+            </Link>
+            <a
+              href={demoBookingUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="on-brand-ghost"
+            >
+              Book a live demo
+            </a>
           </div>
 
-          <div className="mt-8 flex justify-center">
-            <HomeCtas demoBookingUrl={demoBookingUrl} showDemoCard={false} />
-          </div>
-        </Reveal>
-      </section>
-
-      {/* ── Download ── */}
-      <section id="download" className="mx-auto max-w-5xl scroll-mt-28 px-6 pb-16 pt-4 text-center">
-        <Reveal className="soft-card p-8">
-          <p className="eyebrow justify-center">iOS and Android</p>
-          <h2 className="mt-3 text-2xl font-bold text-[var(--text-primary)]">
-            Take Wagzly with you on every grooming day.
-          </h2>
-          <p className="mx-auto mt-3 max-w-2xl text-sm leading-6 text-[var(--text-secondary)]">
-            Wagzly is designed for supported iPhone and Android devices, so you
-            can manage appointments, clients, pets, and payments wherever the
-            day takes you.
+          <div className="mx-auto mt-12 h-px max-w-md bg-white/25" />
+          <p className="mt-8 text-sm font-semibold text-white/85">
+            Available on iPhone and Android
           </p>
-          <div className="mt-7 flex flex-wrap items-center justify-center gap-5">
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-5">
             <a
               href="https://apps.apple.com/us/app/wagzly/id6775014396"
               target="_blank"
@@ -523,77 +424,144 @@ export default function HomePage() {
               />
             </a>
           </div>
-        </Reveal>
+        </div>
       </section>
 
+      {/* ── Pet owners: kept small so the page stays focused on groomers ── */}
+      <section className="bg-white">
+        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-6 py-8 text-center sm:flex-row sm:text-left">
+          <div className="flex items-center gap-4">
+            <span className="icon-tile hidden shrink-0 sm:inline-flex">
+              <PinIcon />
+            </span>
+            <div>
+              <p className="font-bold text-[var(--text-primary)]">Pet parent looking for a groomer?</p>
+              <p className="text-sm text-[var(--text-secondary)]">
+                Find a Wagzly mobile groomer near you and request an appointment online.
+              </p>
+            </div>
+          </div>
+          <Link href="/book" className="secondary-button inline-flex shrink-0 items-center gap-2">
+            Find a groomer
+            <ArrowRightIcon />
+          </Link>
+        </div>
+      </section>
     </main>
   );
 }
 
 // ── Sub-components ────────────────────────────────────────────────
 
-function ValueCard({
+function RoleCard({
   icon,
   title,
-  body,
+  intro,
+  items,
+  note,
+  delay,
 }: {
   icon: React.ReactNode;
   title: string;
-  body: string;
+  intro: string;
+  items: string[];
+  note?: string;
+  delay?: number;
 }) {
   return (
-    <div className="rounded-3xl bg-[var(--soft-surface)] p-5 text-left">
-      <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-white text-[var(--rose-primary)] shadow-sm">
-        {icon}
-      </div>
-      <p className="mt-4 text-base font-bold text-[var(--text-primary)]">{title}</p>
-      <p className="mt-2 text-sm leading-6 text-[var(--text-secondary)]">{body}</p>
-    </div>
+    <Reveal delay={delay} className="soft-card flex flex-col p-8">
+      <span className="icon-tile">{icon}</span>
+      <h3 className="mt-5 text-xl font-bold text-[var(--text-primary)]">{title}</h3>
+      <p className="mt-2 text-sm text-[var(--text-secondary)]">{intro}</p>
+      <ul className="check-list mt-6 space-y-3 text-sm text-[var(--text-secondary)]">
+        {items.map((item) => (
+          <li key={item}><Check />{item}</li>
+        ))}
+      </ul>
+      {note ? (
+        <p className="mt-6 rounded-2xl bg-[var(--soft-surface)] px-4 py-3 text-sm text-[var(--text-secondary)]">
+          {note}
+        </p>
+      ) : null}
+    </Reveal>
   );
 }
 
 // ── Data ──────────────────────────────────────────────────────────
 
+const pillars = [
+  {
+    title: "Effortless Scheduling",
+    desc: "Day, week, and route views for your whole team.",
+    icon: <CalendarIcon />,
+  },
+  {
+    title: "Client & Pet Management",
+    desc: "Profiles, notes, flags, and full service history.",
+    icon: <UserIcon />,
+  },
+  {
+    title: "Easy Payments",
+    desc: "Payment links, card on file, and tips via Stripe.",
+    icon: <CardIcon />,
+  },
+  {
+    title: "Automated Reminders",
+    desc: "Texts that go out and get confirmed on their own.",
+    icon: <ChatIcon />,
+  },
+];
+
+const promises = [
+  {
+    title: "Designed around mobile grooming",
+    desc: "Drive-time estimates, van and mileage tracking, and a groomer view made for the road.",
+    icon: <VanIcon />,
+  },
+  {
+    title: "Switch without starting over",
+    desc: "Bring your clients and pets over from MoeGo and other tools on any plan.",
+    icon: <ImportIcon />,
+  },
+  {
+    title: "Support from real people",
+    desc: "Email support@wagzly.com and you'll hear back from a person, not a bot.",
+    icon: <HeartIcon />,
+  },
+];
+
 const steps = [
   {
     number: "1",
     title: "Create your account",
-    desc: "Sign up and your 14-day free trial starts immediately. No setup fees, no contracts.",
+    desc: "Pick a plan and your 14-day free trial starts right away. No setup fees, no contracts.",
   },
   {
     number: "2",
     title: "Set up your schedule",
-    desc: "Add your clients, pets, and services. Build your first day of appointments in minutes.",
+    desc: "Add or import your clients, pets, and services, then build your first day of appointments.",
   },
   {
     number: "3",
     title: "Run your grooming day",
-    desc: "Manage appointments, send reminders, collect payments, and message clients from one place.",
+    desc: "Appointments, reminders, payments, and client messages, all from one place.",
   },
 ];
 
-const basicFeatures = [
-  "Full appointment scheduling",
+const basicHighlights = [
+  "Full appointment scheduling & route planning",
   "Client & pet profiles with service history",
-  "Route planning & calendar views",
-  "Mileage tracking for tax reporting",
-  "Automated appointment reminders",
-  "400 SMS / month",
-  "2 accounts (1 business owner + 1 groomer)",
-  "1 van",
-  "Payment links (0.5% fee per payment)",
-  "Card on file (0.5% fee per charge)",
+  "Automated reminders, 400 SMS / month",
+  "1 owner + 1 groomer account, 1 van",
+  "Payments & card on file (0.5% fee)",
 ];
 
-const proFeatures = [
+const proHighlights = [
   "Everything in Basic",
-  "1500 SMS / month",
   "Unlimited staff accounts & vans",
-  "Payment links & invoicing, no per-payment fee",
-  "Card on file, no per-charge fee",
-  "Expense & tip tracking",
-  "Business snapshot & insights",
-  "SMS credit pack add-ons",
+  "1,500 SMS / month, plus add-on packs",
+  "Payments, card on file & invoicing, no per-payment fee",
+  "Expense, tip tracking & business insights",
 ];
 
 const bentoFeatures: {
@@ -604,16 +572,12 @@ const bentoFeatures: {
   preview?: React.ReactNode;
 }[] = [
   {
-    title: "Smart Scheduling",
+    title: "Effortless Scheduling",
     desc: "Drag-and-drop day, week, and list views with conflict checks built in, so you can see your whole team's day at a glance.",
     span: "sm:col-span-2 lg:col-span-2",
-    icon: (
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5">
-        <rect x="3" y="4" width="18" height="18" rx="2" /><path d="M16 2v4M8 2v4M3 10h18" />
-      </svg>
-    ),
+    icon: <CalendarIcon />,
     preview: (
-      <div className="mt-5 space-y-2">
+      <div className="mt-6 space-y-2">
         <div className="preview-row">
           <span className="preview-label">9:00</span>
           <span className="preview-value">Bella · Full Groom · Confirmed</span>
@@ -626,33 +590,11 @@ const bentoFeatures: {
     ),
   },
   {
-    title: "Route Planning",
-    desc: "Live drive-time estimates between stops keep your day realistic, not just idealistic.",
-    icon: (
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5">
-        <path d="M21 10c0 6-9 13-9 13S3 16 3 10a9 9 0 0118 0z" /><circle cx="12" cy="10" r="3" />
-      </svg>
-    ),
-  },
-  {
-    title: "Client & Pet Profiles",
-    desc: "Breed, notes, behavior flags, and full service history, all before the leash changes hands.",
-    icon: (
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5">
-        <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75" />
-      </svg>
-    ),
-  },
-  {
     title: "Automated Reminders",
-    desc: "SMS and push reminders go out on their own, with opt-out handled for you.",
-    icon: (
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5">
-        <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.73 21a2 2 0 01-3.46 0" />
-      </svg>
-    ),
+    desc: "Text and push reminders go out on their own, and clients confirm with a reply. Opt-outs are handled for you.",
+    icon: <ChatIcon />,
     preview: (
-      <div className="mt-5 flex items-center gap-2.5 rounded-2xl border border-[var(--divider-soft)] bg-white/90 px-4 py-3">
+      <div className="mt-6 flex items-center gap-2.5 rounded-2xl border border-[var(--divider-soft)] bg-white px-4 py-3">
         <span className="float-dot" />
         <span className="text-sm font-semibold text-[var(--text-primary)]">
           Reminder confirmed
@@ -661,22 +603,18 @@ const bentoFeatures: {
     ),
   },
   {
-    title: "Payment Tracking",
-    desc: "Stripe-powered payment links, tips, and outstanding balances tracked automatically.",
-    icon: (
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5">
-        <rect x="2" y="5" width="20" height="14" rx="2" /><path d="M2 10h20" />
-      </svg>
-    ),
+    title: "Client & Pet Management",
+    desc: "Breed, notes, behavior flags, and full service history, all before the leash changes hands.",
+    icon: <UserIcon />,
   },
   {
-    title: "Designed for Mobile Groomers",
-    desc: "Built specifically for mobile grooming businesses, not adapted from something generic.",
-    span: "sm:col-span-2 lg:col-span-3",
-    icon: (
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5">
-        <circle cx="6" cy="6" r="3" /><circle cx="6" cy="18" r="3" /><path d="M20 4L8.12 15.88M14.47 14.48L20 20M8.12 8.12L12 12" />
-      </svg>
-    ),
+    title: "Easy Payments",
+    desc: "Stripe-powered payment links, card on file, tips, and outstanding balances tracked automatically.",
+    icon: <CardIcon />,
+  },
+  {
+    title: "Route Planning",
+    desc: "Live drive-time estimates between stops keep your day realistic, not just idealistic.",
+    icon: <PinIcon />,
   },
 ];

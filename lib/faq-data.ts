@@ -1,7 +1,7 @@
 export const faqs = [
   {
     q: "Is there a free trial?",
-    a: "Yes. Every plan starts with a 14-day free trial with full access to your plan's features. No setup fees, no contracts.",
+    a: "Yes. Every plan starts with a 14-day free trial with full access to your plan's features. You'll add a card when you sign up, but you won't be charged until the trial ends. No setup fees, no contracts.",
   },
   {
     q: "Can I cancel anytime?",
@@ -13,7 +13,7 @@ export const faqs = [
   },
   {
     q: "What's the difference between Basic and Pro?",
-    a: "Both plans include the full scheduling system, client & pet profiles, route planning, and mileage tracking. Pro adds unlimited staff accounts and vans, payment links, expense & tip tracking, and a larger monthly SMS allotment.",
+    a: "Both plans include the full scheduling system, client & pet profiles, route planning, and mileage tracking. Pro adds unlimited staff accounts and vans, payments with no per-payment fee, invoicing, expense & tip tracking, and a larger monthly SMS allotment.",
   },
   {
     q: "What devices does Wagzly work on?",

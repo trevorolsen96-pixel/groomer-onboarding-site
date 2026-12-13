@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { BriefcaseIcon, Check, ScissorsIcon } from "../../components/Icons";
 import Image from "next/image";
 
 export const metadata: Metadata = {
@@ -57,8 +58,8 @@ export default function FeaturesPage() {
                     "Add-ons, notes, and flags per visit",
                     "Color-coded appointment statuses",
                   ].map((item) => (
-                    <li key={item} className="flex items-center gap-2.5 text-sm text-[var(--text-secondary)]">
-                      <span className="font-bold text-[var(--rose-primary)]">✓</span> {item}
+                    <li key={item} className="flex items-start gap-2.5 text-sm text-[var(--text-secondary)]">
+                      <Check /> {item}
                     </li>
                   ))}
                 </ul>
@@ -97,8 +98,8 @@ export default function FeaturesPage() {
                   "Active and inactive status tracking",
                   "Import from MoeGo and other software",
                 ].map((item) => (
-                  <li key={item} className="flex items-center gap-2.5 text-sm text-[var(--text-secondary)]">
-                    <span className="font-bold text-[var(--rose-primary)]">✓</span> {item}
+                  <li key={item} className="flex items-start gap-2.5 text-sm text-[var(--text-secondary)]">
+                      <Check /> {item}
                   </li>
                 ))}
               </ul>
@@ -130,8 +131,8 @@ export default function FeaturesPage() {
                     "Multi-van route visibility for teams",
                     "Mileage tracking per vehicle for tax reporting",
                   ].map((item) => (
-                    <li key={item} className="flex items-center gap-2.5 text-sm text-[var(--text-secondary)]">
-                      <span className="font-bold text-[var(--rose-primary)]">✓</span> {item}
+                    <li key={item} className="flex items-start gap-2.5 text-sm text-[var(--text-secondary)]">
+                      <Check /> {item}
                     </li>
                   ))}
                 </ul>
@@ -176,8 +177,8 @@ export default function FeaturesPage() {
                   "Care reminders for returning clients",
                   "400–1500+ SMS credits per month depending on plan",
                 ].map((item) => (
-                  <li key={item} className="flex items-center gap-2.5 text-sm text-[var(--text-secondary)]">
-                    <span className="font-bold text-[var(--rose-primary)]">✓</span> {item}
+                  <li key={item} className="flex items-start gap-2.5 text-sm text-[var(--text-secondary)]">
+                      <Check /> {item}
                   </li>
                 ))}
               </ul>
@@ -211,8 +212,8 @@ export default function FeaturesPage() {
                     "Expense logging (Pro)",
                     "Business snapshot & revenue insights (Pro)",
                   ].map((item) => (
-                    <li key={item} className="flex items-center gap-2.5 text-sm text-[var(--text-secondary)]">
-                      <span className="font-bold text-[var(--rose-primary)]">✓</span> {item}
+                    <li key={item} className="flex items-start gap-2.5 text-sm text-[var(--text-secondary)]">
+                      <Check /> {item}
                     </li>
                   ))}
                 </ul>
@@ -258,8 +259,8 @@ export default function FeaturesPage() {
                   "Active and inactive clients both imported",
                   "Step-by-step guided import process",
                 ].map((item) => (
-                  <li key={item} className="flex items-center gap-2.5 text-sm text-[var(--text-secondary)]">
-                    <span className="font-bold text-[var(--rose-primary)]">✓</span> {item}
+                  <li key={item} className="flex items-start gap-2.5 text-sm text-[var(--text-secondary)]">
+                      <Check /> {item}
                   </li>
                 ))}
               </ul>
@@ -289,7 +290,7 @@ export default function FeaturesPage() {
 
             <div className="mt-10 grid gap-6 lg:grid-cols-2">
               <div className="rounded-3xl bg-white p-6 shadow-sm">
-                <h3 className="text-lg font-bold text-[var(--text-primary)]">👔 Business Owner</h3>
+                <h3 className="flex items-center gap-3 text-lg font-bold text-[var(--text-primary)]"><span className="icon-tile !h-10 !w-10"><BriefcaseIcon /></span>Business Owner</h3>
                 <ul className="mt-4 space-y-2.5">
                   {[
                     "Full scheduling, client, and pet management",
@@ -299,25 +300,22 @@ export default function FeaturesPage() {
                     "Staff invites and access control",
                     "Business settings and online booking",
                   ].map((item) => (
-                    <li key={item} className="flex items-center gap-2.5 text-sm text-[var(--text-secondary)]">
-                      <span className="font-bold text-[var(--rose-primary)]">✓</span> {item}
+                    <li key={item} className="flex items-start gap-2.5 text-sm text-[var(--text-secondary)]">
+                      <Check /> {item}
                     </li>
                   ))}
                 </ul>
               </div>
               <div className="rounded-3xl bg-white p-6 shadow-sm">
-                <h3 className="text-lg font-bold text-[var(--text-primary)]">✂️ Groomer</h3>
+                <h3 className="flex items-center gap-3 text-lg font-bold text-[var(--text-primary)]"><span className="icon-tile !h-10 !w-10"><ScissorsIcon /></span>Groomer</h3>
                 <ul className="mt-4 space-y-2.5">
                   {[
                     "View their own daily and weekly schedule",
                     "Access route maps and turn-by-turn navigation",
                     "Clock in and out of appointments",
-                    "Cannot view other groomers' schedules",
-                    "Cannot access finances or business settings",
-                    "Cannot edit client or pet records",
                   ].map((item) => (
-                    <li key={item} className="flex items-center gap-2.5 text-sm text-[var(--text-secondary)]">
-                      <span className="font-bold text-[var(--rose-primary)]">✓</span> {item}
+                    <li key={item} className="flex items-start gap-2.5 text-sm text-[var(--text-secondary)]">
+                      <Check /> {item}
                     </li>
                   ))}
                 </ul>
@@ -336,7 +334,7 @@ export default function FeaturesPage() {
               Ready to get started?
             </h2>
             <p className="mx-auto mt-4 max-w-xl text-[var(--text-secondary)]">
-              Try every feature free for 14 days. You won't be charged until your trial ends.
+              Try every feature free for 14 days. You won&apos;t be charged until your trial ends.
             </p>
             <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
               <Link href="/create-account" className="primary-button">Start 14-day free trial</Link>

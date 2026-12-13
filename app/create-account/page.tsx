@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { PlanCell } from "../../components/Icons";
 import { FormEvent, useState } from "react";
 
 type WagzlyPlan = "basic" | "pro";
@@ -14,9 +15,9 @@ const comparisonRows = [
   ["Mileage tracking", "paw", "paw"],
   ["Team accounts", "2 (1 owner + 1 groomer)", "Unlimited"],
   ["Vehicles / vans", "1", "Unlimited"],
-  ["SMS credits", "400/mo", "1500/mo"],
-  ["Payment links", "🐾 (0.5% fee)", "🐾 (no fee)"],
-  ["Card on file", "🐾 (0.5% fee)", "🐾 (no fee)"],
+  ["SMS credits", "400/mo", "1,500/mo"],
+  ["Payment links", "0.5% fee", "No fee"],
+  ["Card on file", "0.5% fee", "No fee"],
   ["Expenses / finance tools", "—", "paw"],
   ["Message pack add-ons", "—", "paw"],
   ["Data import (MoeGo & more)", "paw", "paw"],
@@ -107,7 +108,7 @@ export default function CreateAccountPage() {
             price="$89.99/month"
             subtitle="For groomers ready to grow"
             description="Everything in Basic, plus more texting power, payment tools, unlimited staff, unlimited vans, and features designed to help you scale."
-            badge="Most flexible"
+            badge="Best for teams"
             onClick={() => setSelectedPlan("pro")}
           />
         </div>
@@ -367,11 +368,11 @@ function PlanCard({
 
 function FeatureValue({ value }: { value: string }) {
   if (value === "paw") {
-    return <span className="text-lg">🐾</span>;
+    return <PlanCell value={true} />;
   }
 
   if (value === "—") {
-    return <span className="text-black/30">—</span>;
+    return <PlanCell value={false} />;
   }
 
   return <span className="font-bold text-[var(--text-primary)]">{value}</span>;

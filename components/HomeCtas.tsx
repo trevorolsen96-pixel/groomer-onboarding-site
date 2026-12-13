@@ -16,7 +16,7 @@ export default function HomeCtas({
 
   if (loading) {
     return (
-      <div className="mt-8 h-12 w-64 rounded-2xl bg-[var(--soft-surface)]" />
+      <div className="mt-8 h-12 w-64 rounded-full bg-[var(--soft-surface)]" />
     );
   }
 
@@ -49,29 +49,17 @@ export default function HomeCtas({
       ) : null}
 
       {showDemoCard ? (
-        <div className="max-w-xl rounded-3xl border border-[var(--divider-soft)] bg-white/75 p-5 shadow-sm">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--rose-primary)]">
-            Want to see it first?
-          </p>
-
-          <h3 className="mt-2 text-xl font-bold text-[var(--text-primary)]">
-            Book a free 30-minute live demo
-          </h3>
-
-          <p className="mt-2 text-sm leading-6 text-[var(--text-secondary)]">
-            See scheduling, client management, onboarding, and reminders in
-            action, with someone who can answer your questions live.
-          </p>
-
+        <p className="text-sm text-[var(--text-secondary)]">
+          Prefer a walkthrough first?{" "}
           <a
             href={demoBookingUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="secondary-button mt-4 inline-flex"
+            className="font-bold text-[var(--rose-primary)] underline decoration-[var(--mauve-secondary)] decoration-2 underline-offset-4 hover:text-[var(--rose-primary-dark)]"
           >
-            Book a demo
+            Book a free 30-minute live demo
           </a>
-        </div>
+        </p>
       ) : null}
     </div>
   );

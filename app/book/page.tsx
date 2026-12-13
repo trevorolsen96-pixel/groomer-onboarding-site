@@ -108,7 +108,7 @@ function SearchTab({ type }: { type: "mobile" | "salon" }) {
                     className="h-14 w-14 object-cover"
                   />
                 ) : (
-                  <span className="text-2xl">🐾</span>
+                  <span className="text-xl font-extrabold text-[var(--rose-primary)]">{(g.businessName ?? "W").trim().charAt(0).toUpperCase()}</span>
                 )}
               </div>
               <div className="flex-1 min-w-0">
@@ -164,7 +164,7 @@ export default function BookPage() {
                 : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
             }`}
           >
-            🚐 Mobile Grooming
+            Mobile Grooming
           </button>
           <button
             onClick={() => setTab("salon")}
@@ -174,7 +174,7 @@ export default function BookPage() {
                 : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
             }`}
           >
-            🏪 Salon
+            Salon
           </button>
         </div>
 

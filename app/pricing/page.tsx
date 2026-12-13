@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Check, PlanCell } from "../../components/Icons";
 
 export const metadata: Metadata = {
   title: "Pricing | Mobile Grooming Software Plans",
@@ -22,7 +23,7 @@ const basicFeatures = [
 
 const proFeatures = [
   "Everything in Basic",
-  "1500 SMS / month",
+  "1,500 SMS / month",
   "Unlimited staff accounts & vans",
   "Payment links with no per-payment fee",
   "Card on file with no per-charge fee",
@@ -32,22 +33,22 @@ const proFeatures = [
   "SMS credit pack add-ons",
 ];
 
-const comparisonRows = [
-  ["Full appointment scheduling", "🐾", "🐾"],
-  ["Calendar views", "🐾", "🐾"],
-  ["Customer & pet profiles", "🐾", "🐾"],
-  ["Services, add-ons, notes & flags", "🐾", "🐾"],
-  ["Appointment reminders", "🐾", "🐾"],
-  ["Mileage tracking", "🐾", "🐾"],
+const comparisonRows: [string, boolean | string, boolean | string][] = [
+  ["Full appointment scheduling", true, true],
+  ["Calendar views", true, true],
+  ["Customer & pet profiles", true, true],
+  ["Services, add-ons, notes & flags", true, true],
+  ["Appointment reminders", true, true],
+  ["Mileage tracking", true, true],
   ["Team accounts", "2 (1 owner + 1 groomer)", "Unlimited"],
   ["Vehicles / vans", "1", "Unlimited"],
-  ["SMS credits", "400/mo", "1500/mo"],
-  ["Payment links", "🐾 (0.5% fee)", "🐾 (no fee)"],
-  ["Card on file", "🐾 (0.5% fee)", "🐾 (no fee)"],
-  ["Invoicing", "—", "🐾"],
-  ["Expenses / finance tools", "—", "🐾"],
-  ["Message pack add-ons", "—", "🐾"],
-  ["Data import (MoeGo & more)", "🐾", "🐾"],
+  ["SMS credits", "400/mo", "1,500/mo"],
+  ["Payment links", "0.5% fee", "No fee"],
+  ["Card on file", "0.5% fee", "No fee"],
+  ["Invoicing", false, true],
+  ["Expenses / finance tools", false, true],
+  ["Message pack add-ons", false, true],
+  ["Data import (MoeGo & more)", true, true],
 ];
 
 export default function PricingPage() {
@@ -65,7 +66,7 @@ export default function PricingPage() {
         <p className="mx-auto mt-6 max-w-2xl text-lg leading-8 text-[var(--text-secondary)]">
           Every Wagzly plan includes the full scheduling system. Basic gives
           your team the essentials, while Pro adds the tools you need to scale.
-          Both plans include a 14-day free trial, and you won't be charged until it ends.
+          Both plans include a 14-day free trial, and you won&apos;t be charged until it ends.
         </p>
       </section>
 
@@ -85,7 +86,7 @@ export default function PricingPage() {
             <ul className="mt-7 space-y-3">
               {basicFeatures.map((f) => (
                 <li key={f} className="flex items-start gap-2.5 text-sm text-[var(--text-secondary)]">
-                  <span className="mt-0.5 font-bold text-[var(--rose-primary)]">✓</span>
+                  <Check />
                   {f}
                 </li>
               ))}
@@ -100,7 +101,7 @@ export default function PricingPage() {
                 <p className="mt-1 text-sm text-[var(--text-secondary)]">For growing grooming businesses</p>
               </div>
               <span className="rounded-full bg-[var(--rose-primary)] px-3 py-1 text-xs font-bold text-white">
-                Most flexible
+                Best for teams
               </span>
             </div>
             <p className="mt-5 text-4xl font-bold text-[var(--text-primary)]">$89.99<span className="text-lg font-medium text-[var(--text-secondary)]">/mo</span></p>
@@ -111,7 +112,7 @@ export default function PricingPage() {
             <ul className="mt-7 space-y-3">
               {proFeatures.map((f) => (
                 <li key={f} className="flex items-start gap-2.5 text-sm text-[var(--text-secondary)]">
-                  <span className="mt-0.5 font-bold text-[var(--rose-primary)]">✓</span>
+                  <Check />
                   {f}
                 </li>
               ))}
@@ -133,8 +134,8 @@ export default function PricingPage() {
               {comparisonRows.map(([feature, basic, pro]) => (
                 <tr key={feature} className="border-t border-black/5">
                   <td className="px-4 py-3 font-semibold text-[var(--text-primary)]">{feature}</td>
-                  <td className="px-4 py-3 text-center font-bold text-[var(--text-secondary)]">{basic}</td>
-                  <td className="px-4 py-3 text-center font-bold text-[var(--text-secondary)]">{pro}</td>
+                  <td className="px-4 py-3 text-center font-semibold text-[var(--text-secondary)]"><PlanCell value={basic} /></td>
+                  <td className="px-4 py-3 text-center font-semibold text-[var(--text-secondary)]"><PlanCell value={pro} /></td>
                 </tr>
               ))}
             </tbody>
