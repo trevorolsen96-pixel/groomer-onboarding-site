@@ -16,7 +16,7 @@ export default function HomeCtas({
 
   if (loading) {
     return (
-      <div className="mt-8 h-12 w-64 rounded-full bg-[var(--soft-surface)]" />
+      <div className="mt-8 h-12 w-64 rounded-[18px] bg-[var(--soft-surface)]" />
     );
   }
 

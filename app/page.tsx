@@ -44,15 +44,6 @@ export default function HomePage() {
 
       {/* ── Hero ── */}
       <section className="relative overflow-hidden">
-        <div
-          className="bg-blob h-80 w-80 opacity-30"
-          style={{ top: "-6rem", left: "-8rem", background: "var(--mauve-secondary)" }}
-        />
-        <div
-          className="bg-blob h-[28rem] w-[28rem] opacity-25"
-          style={{ top: "4rem", right: "-10rem", background: "var(--rose-bright)" }}
-        />
-
         <div className="relative z-10 mx-auto max-w-6xl px-6 pb-16 pt-10 lg:pb-24 lg:pt-16">
           <div className="grid items-center gap-14 lg:grid-cols-[1.05fr_0.95fr]">
             <div>
@@ -61,10 +52,23 @@ export default function HomePage() {
               <h1 className="mt-5 text-5xl font-extrabold leading-[1.02] tracking-tight sm:text-6xl lg:text-7xl">
                 Groom more.
                 <br />
-                <span className="gradient-text">Manage less.</span>
+                <span className="headline-accent">
+                  Manage less.
+                  <svg
+                    className="headline-swish"
+                    viewBox="0 0 300 24"
+                    preserveAspectRatio="none"
+                    aria-hidden="true"
+                  >
+                    <path
+                      fill="currentColor"
+                      d="M3 19C70 9 170 3 297 6c3 .1 3 3.6 0 3.8C178 12 85 16 9 23.5 2.6 24.2 .4 19.6 3 19z"
+                    />
+                  </svg>
+                </span>
               </h1>
 
-              <p className="mt-6 max-w-lg text-lg leading-8 text-[var(--text-secondary)]">
+              <p className="mt-14 max-w-lg text-lg leading-8 text-[var(--text-secondary)]">
                 Scheduling, client and pet records, payments, and automated
                 reminders in one simple app, built for mobile groomers.
               </p>
@@ -78,7 +82,7 @@ export default function HomePage() {
                 className="absolute inset-x-6 bottom-6 top-16 rounded-[3rem] opacity-90"
                 style={{
                   background:
-                    "linear-gradient(160deg, var(--soft-surface), var(--mauve-secondary))",
+                    "var(--soft-surface)",
                 }}
               />
               <div className="phone-frame relative z-10 w-[46%] -rotate-6 translate-y-6">
@@ -87,7 +91,9 @@ export default function HomePage() {
                   alt="Wagzly schedule screen"
                   width={706}
                   height={1494}
+                  sizes="(min-width: 1024px) 210px, 42vw"
                   className="block w-full"
+                  priority
                 />
               </div>
               <div className="phone-frame relative z-20 -ml-8 w-[52%]">
@@ -96,6 +102,7 @@ export default function HomePage() {
                   alt="Wagzly dashboard screen"
                   width={706}
                   height={1494}
+                  sizes="(min-width: 1024px) 240px, 48vw"
                   className="block w-full"
                   priority
                 />
@@ -217,7 +224,7 @@ export default function HomePage() {
         <div className="mt-12 grid gap-6 sm:grid-cols-3">
           {steps.map(({ number, title, desc }, i) => (
             <Reveal key={number} delay={i * 100} className="soft-card p-7">
-              <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--rose-primary)] text-base font-extrabold text-white shadow-[0_8px_20px_rgba(217,21,106,0.3)]">
+              <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--rose-primary)] text-base font-extrabold text-white shadow-[0_8px_20px_rgba(197,143,161,0.3)]">
                 {number}
               </div>
               <h3 className="mt-5 text-lg font-bold text-[var(--text-primary)]">{title}</h3>
@@ -305,7 +312,7 @@ export default function HomePage() {
 
           <Reveal
             delay={100}
-            className="relative flex flex-col overflow-hidden rounded-[22px] border-2 border-[var(--rose-primary)] bg-white p-8 shadow-[0_24px_56px_rgba(217,21,106,0.18)]"
+            className="relative flex flex-col overflow-hidden rounded-[22px] border-2 border-[var(--rose-primary)] bg-white p-8 shadow-[0_24px_56px_rgba(197,143,161,0.28)]"
           >
             <div className="flex items-start justify-between gap-3">
               <div>

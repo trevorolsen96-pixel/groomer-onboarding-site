@@ -1,26 +1,26 @@
 @import "tailwindcss";
 
 :root {
-  /* Brand palette, matched to the 2026 convention banner and business cards */
-  --rose-primary: #d9156a;
-  --rose-primary-dark: #a80f52;
-  --rose-bright: #f0458a;
-  --mauve-secondary: #f7a8c6;
-  --plum: #4b0b2e;
-  --plum-soft: #6d2449;
-  --sage-accent: #3fb984;
+  /* Brand palette: kept identical to the Wagzly app (lib/app/theme/app_colors.dart) */
+  --rose-primary: #c58fa1;
+  --rose-primary-dark: #a96f84;
+  --rose-bright: #c58fa1;
+  --mauve-secondary: #b9a6c8;
+  --plum: #2e2430;
+  --plum-soft: #4a3b4c;
+  --sage-accent: #afc7b4;
 
-  --cream-background: #fff8fb;
+  --cream-background: #fbf7f8;
   --warm-surface: #ffffff;
-  --soft-surface: #fdeef4;
-  --divider-soft: #f3d9e4;
+  --soft-surface: #f6eef1;
+  --divider-soft: #e9dce2;
 
-  --text-primary: #3d0a26;
-  --text-secondary: #6b5361;
+  --text-primary: #2e2430;
+  --text-secondary: #7a6b74;
   --text-on-brand: #ffffff;
 
-  --error-rose: #b3263e;
-  --rose-soft: rgba(217, 21, 106, 0.1);
+  --error-rose: #b85c72;
+  --rose-soft: rgba(197, 143, 161, 0.16);
 }
 
 html {
@@ -70,9 +70,7 @@ a {
 .site-shell {
   min-height: 100vh;
   position: relative;
-  background:
-    radial-gradient(circle at top, rgba(247, 168, 198, 0.08), transparent 22%),
-    linear-gradient(to bottom, #fffdfd 0%, var(--cream-background) 35%);
+  background: var(--cream-background);
 }
 
 /* Decorative background glow blobs */
@@ -108,15 +106,7 @@ a {
 
 /* Gradient text accent */
 .gradient-text {
-  background: linear-gradient(
-    100deg,
-    var(--rose-primary-dark),
-    var(--rose-primary) 55%,
-    var(--rose-bright)
-  );
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: var(--rose-primary-dark);
 }
 
 /* Eyebrow / pill label */
@@ -138,7 +128,7 @@ a {
   height: 6px;
   border-radius: 999px;
   background: var(--rose-primary);
-  box-shadow: 0 0 0 4px rgba(217, 21, 106, 0.18);
+  box-shadow: 0 0 0 4px rgba(197, 143, 161, 0.18);
 }
 
 /* Floating UI chip (hero live-product accent) */
@@ -150,7 +140,7 @@ a {
   border-radius: 16px;
   background: rgba(255, 255, 255, 0.92);
   border: 1px solid var(--divider-soft);
-  box-shadow: 0 16px 40px rgba(61, 10, 38, 0.14);
+  box-shadow: 0 16px 40px rgba(46, 36, 48, 0.14);
   padding: 0.7rem 0.95rem;
   backdrop-filter: blur(6px);
   animation: float-chip 5s ease-in-out infinite;
@@ -211,7 +201,7 @@ a {
   border-radius: 26px;
   border: 1px solid var(--divider-soft);
   background: rgba(255, 255, 255, 0.9);
-  box-shadow: 0 8px 24px rgba(61, 10, 38, 0.05);
+  box-shadow: 0 8px 24px rgba(46, 36, 48, 0.05);
   transition:
     transform 0.3s cubic-bezier(0.16, 1, 0.3, 1),
     box-shadow 0.3s ease,
@@ -220,8 +210,8 @@ a {
 
 .bento-card:hover {
   transform: translateY(-4px);
-  box-shadow: 0 20px 40px rgba(61, 10, 38, 0.1);
-  border-color: rgba(217, 21, 106, 0.35);
+  box-shadow: 0 20px 40px rgba(46, 36, 48, 0.1);
+  border-color: rgba(197, 143, 161, 0.35);
 }
 
 /* Inputs */
@@ -261,7 +251,7 @@ input:not([type="checkbox"]):not([type="radio"]):focus,
 select:focus,
 textarea:focus {
   border-color: var(--rose-primary);
-  box-shadow: 0 0 0 4px rgba(217, 21, 106, 0.12);
+  box-shadow: 0 0 0 4px rgba(197, 143, 161, 0.12);
 }
 
 /* Checkbox */
@@ -271,7 +261,7 @@ input[type="checkbox"] {
   width: 18px;
   height: 18px;
   margin: 0;
-  border: 1.5px solid #e2b8ca;
+  border: 1.5px solid #c9b4be;
   border-radius: 6px;
   background: #fff;
   display: inline-grid;
@@ -298,7 +288,7 @@ input[type="checkbox"]::before {
 input[type="checkbox"]:checked {
   background: var(--rose-primary);
   border-color: var(--rose-primary);
-  box-shadow: 0 0 0 3px rgba(217, 21, 106, 0.14);
+  box-shadow: 0 0 0 3px rgba(197, 143, 161, 0.14);
 }
 
 input[type="checkbox"]:checked::before {
@@ -307,7 +297,7 @@ input[type="checkbox"]:checked::before {
 
 input[type="checkbox"]:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 4px rgba(217, 21, 106, 0.18);
+  box-shadow: 0 0 0 4px rgba(197, 143, 161, 0.18);
 }
 
 /* Buttons and links */
@@ -325,17 +315,18 @@ a {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 999px;
-  background: linear-gradient(135deg, var(--rose-bright), var(--rose-primary) 55%, var(--rose-primary-dark));
+  border-radius: 18px;
+  background: var(--rose-primary);
   color: var(--text-on-brand);
   padding: 0.95rem 1.3rem;
   font-weight: 700;
   text-decoration: none;
-  box-shadow: 0 10px 28px rgba(217, 21, 106, 0.32);
+  box-shadow: 0 10px 28px rgba(197, 143, 161, 0.32);
 }
 
 .primary-button:hover {
-  box-shadow: 0 14px 32px rgba(217, 21, 106, 0.4);
+  background: var(--rose-primary-dark);
+  box-shadow: 0 14px 32px rgba(197, 143, 161, 0.4);
   transform: translateY(-2px);
 }
 
@@ -348,10 +339,10 @@ a {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 999px;
-  border: 1.5px solid var(--divider-soft);
+  border-radius: 18px;
+  border: 1px solid var(--divider-soft);
   background: var(--warm-surface);
-  color: var(--text-primary);
+  color: var(--rose-primary-dark);
   padding: 0.95rem 1.3rem;
   font-weight: 700;
   text-decoration: none;
@@ -372,9 +363,9 @@ a {
   gap: 0.75rem;
   align-items: center;
   border-top: 1px solid var(--divider-soft);
-  background: rgba(255, 248, 251, 0.94);
+  background: rgba(255, 253, 253, 0.92);
   backdrop-filter: blur(10px);
-  box-shadow: 0 -8px 24px rgba(61, 10, 38, 0.08);
+  box-shadow: 0 -8px 24px rgba(46, 36, 48, 0.08);
   padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
   transform: translateY(100%);
   transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
@@ -477,7 +468,7 @@ a {
   border: 1px solid var(--divider-soft);
   border-radius: 22px;
   background: var(--warm-surface);
-  box-shadow: 0 8px 24px rgba(61, 10, 38, 0.05);
+  box-shadow: 0 8px 24px rgba(46, 36, 48, 0.05);
 }
 
 .soft-section {
@@ -499,7 +490,7 @@ a {
   border-radius: 22px;
   background: rgba(255, 255, 255, 0.86);
   padding: 1.1rem;
-  box-shadow: 0 8px 22px rgba(61, 10, 38, 0.04);
+  box-shadow: 0 8px 22px rgba(46, 36, 48, 0.04);
 }
 
 .feature-card h3 {
@@ -608,7 +599,7 @@ h2 {
 }
 
 .check-icon.is-muted {
-  background: rgba(61, 10, 38, 0.06);
+  background: rgba(46, 36, 48, 0.06);
   color: var(--text-secondary);
 }
 
@@ -634,10 +625,7 @@ h2 {
 .plum-band {
   position: relative;
   overflow: hidden;
-  background:
-    radial-gradient(circle at 85% 10%, rgba(240, 69, 138, 0.35), transparent 40%),
-    radial-gradient(circle at 10% 90%, rgba(217, 21, 106, 0.3), transparent 45%),
-    var(--plum);
+  background: var(--plum);
   color: #fff;
 }
 
@@ -650,7 +638,7 @@ h2 {
 .pink-band {
   position: relative;
   overflow: hidden;
-  background: linear-gradient(135deg, var(--rose-bright) 0%, var(--rose-primary) 50%, var(--rose-primary-dark) 100%);
+  background: var(--rose-primary-dark);
   color: #fff;
 }
 
@@ -662,12 +650,12 @@ h2 {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 999px;
+  border-radius: 18px;
   background: #fff;
   color: var(--rose-primary-dark);
   padding: 0.95rem 1.4rem;
   font-weight: 800;
-  box-shadow: 0 12px 30px rgba(61, 10, 38, 0.25);
+  box-shadow: 0 12px 30px rgba(46, 36, 48, 0.25);
 }
 
 .on-brand-button:hover {
@@ -678,7 +666,7 @@ h2 {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 999px;
+  border-radius: 18px;
   border: 1.5px solid rgba(255, 255, 255, 0.7);
   color: #fff;
   padding: 0.95rem 1.4rem;
@@ -692,7 +680,24 @@ h2 {
 .phone-frame {
   overflow: hidden;
   border-radius: 2.4rem;
-  border: 6px solid #1d0a14;
-  background: #1d0a14;
-  box-shadow: 0 30px 60px rgba(61, 10, 38, 0.22);
+  border: 6px solid #1f1a21;
+  background: #1f1a21;
+  box-shadow: 0 30px 60px rgba(46, 36, 48, 0.22);
+}
+
+/* Brush-stroke swish under the headline, like the banner */
+.headline-accent {
+  position: relative;
+  display: inline-block;
+  color: var(--rose-primary-dark);
+}
+
+.headline-swish {
+  position: absolute;
+  left: -2%;
+  bottom: -0.56em;
+  width: 104%;
+  height: 0.34em;
+  color: var(--rose-primary);
+  pointer-events: none;
 }

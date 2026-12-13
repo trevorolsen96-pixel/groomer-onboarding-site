@@ -75,8 +75,8 @@ export default function SiteShell({ children }: { children: React.ReactNode }) {
       <header
         className={`sticky top-0 z-30 border-b backdrop-blur transition-shadow duration-300 ${
           scrolled
-            ? "border-[var(--divider-soft)] bg-[rgba(255,248,251,0.94)] shadow-[0_8px_24px_rgba(61,10,38,0.06)]"
-            : "border-transparent bg-[rgba(255,248,251,0.75)]"
+            ? "border-[var(--divider-soft)] bg-[rgba(251,247,248,0.92)] shadow-[0_8px_24px_rgba(46,36,48,0.06)]"
+            : "border-transparent bg-[rgba(251,247,248,0.7)]"
         }`}
       >
         <div className="mx-auto flex h-[64px] w-full max-w-6xl items-center justify-between px-4 md:h-[82px] md:px-6">
