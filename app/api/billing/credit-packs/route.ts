@@ -20,10 +20,15 @@ async function getAuthenticatedBusiness(request: Request) {
 
   const { data: business, error: businessError } = await supabaseAdmin
     .from("businesses")
-    .select("id, plan, payment_subscription_id, sms_credit_packs, app_access_status")
+    .select("id, plan, payment_subscription_id, payment_provider, sms_credit_packs, app_access_status")
     .eq("id", profile.business_id)
     .maybeSingle();
   if (businessError || !business) throw new Error("Business not found.");
+  if (business.payment_provider === "apple") {
+    // Packs are added to the Stripe subscription; Apple-billed plans
+    // have no Stripe subscription to add them to.
+    throw new Error("Text packs aren't available yet for plans billed through Apple.");
+  }
 
   return business;
 }

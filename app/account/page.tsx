@@ -1,7 +1,6 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { supabaseClient } from "../../lib/supabase-client";
@@ -9,13 +8,7 @@ import MoeGoImporter from "./MoeGoImporter";
 import StripeConnectSection from "./StripeConnectSection";
 import BusinessProfileCard from "./BusinessProfileCard";
 
-type Tab =
-  | "overview"
-  | "billing"
-  | "payments"
-  | "security"
-  | "support"
-  | "import";
+type Tab = "overview" | "billing" | "payments" | "import" | "account";
 
 type Profile = {
   id: string;
@@ -38,6 +31,7 @@ type Business = {
   payment_subscription_id: string | null;
   plan: string;
   sms_credit_packs: number | null;
+  payment_provider: string | null;
 };
 
 type BusinessSettings = {
@@ -103,32 +97,23 @@ const tabs: { key: Tab; label: string; icon: React.ReactNode }[] = [
     ),
   },
   {
-    key: "security",
-    label: "Security",
-    icon: (
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4 shrink-0">
-        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-      </svg>
-    ),
-  },
-  {
-    key: "support",
-    label: "Support",
-    icon: (
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4 shrink-0">
-        <circle cx="12" cy="12" r="10" />
-        <path d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3M12 17h.01" />
-      </svg>
-    ),
-  },
-  {
     key: "import",
-    label: "Import",
+    label: "Import clients",
     icon: (
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4 shrink-0">
         <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" />
-        <polyline points="17 8 12 3 7 8" />
-        <line x1="12" y1="3" x2="12" y2="15" />
+        <polyline points="7 10 12 15 17 10" />
+        <line x1="12" y1="15" x2="12" y2="3" />
+      </svg>
+    ),
+  },
+  {
+    key: "account",
+    label: "Account & help",
+    icon: (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4 shrink-0">
+        <circle cx="12" cy="8" r="4" />
+        <path d="M4 21v-1a6 6 0 016-6h4a6 6 0 016 6v1" />
       </svg>
     ),
   },
@@ -150,9 +135,19 @@ function daysLeft(value: string | null) {
   return Math.max(0, Math.ceil((end - now) / (1000 * 60 * 60 * 24)));
 }
 
-function isTab(value: string | null): value is Tab {
-  return tabs.some((tab) => tab.key === value);
+// Older links (and the app) may still use the previous tab names.
+function normalizeTab(value: string | null): Tab | null {
+  if (value === "security" || value === "support") return "account";
+  return tabs.some((tab) => tab.key === value) ? (value as Tab) : null;
 }
+
+const PLAN_PRICES: Record<"basic" | "pro", string> = {
+  basic: "$39.99",
+  pro: "$89.99",
+};
+
+const APPLE_MANAGE_TEXT =
+  "your iPhone's Settings app → your name → Subscriptions";
 
 const STATUS_LABELS: Record<string, string> = {
   trialing: "Free trial",
@@ -222,6 +217,9 @@ function AccountPageContent() {
   const [staffCount, setStaffCount] = useState(0);
   const [pendingInviteCount, setPendingInviteCount] = useState(0);
   const [justConnected, setJustConnected] = useState(false);
+  const [userEmail, setUserEmail] = useState("");
+  const [clientCount, setClientCount] = useState<number | null>(null);
+  const [resetStatus, setResetStatus] = useState<"idle" | "sending" | "sent">("idle");
 
   const isTrialing = business?.subscription_status === "trialing";
 
@@ -231,11 +229,19 @@ function AccountPageContent() {
   );
 
   useEffect(() => {
-    const tab = searchParams.get("tab");
+    const tab = normalizeTab(searchParams.get("tab"));
     const billing = searchParams.get("billing");
 
-    if (isTab(tab)) {
+    if (tab) {
       setActiveTab(tab);
+    }
+
+    if (billing === "plan_updated") {
+      setBillingMessage(
+        "Your plan change was saved. It can take a minute to show up here."
+      );
+      router.replace("/account?tab=billing", { scroll: false });
+      return;
     }
 
     if (billing === "reactivated") {
@@ -272,6 +278,7 @@ function AccountPageContent() {
       }
 
       setAccessToken(sessionData.session.access_token);
+      setUserEmail(sessionData.session.user.email ?? "");
       const userId = sessionData.session.user.id;
 
       const { data: profileData, error: profileError } = await supabaseClient
@@ -297,11 +304,12 @@ function AccountPageContent() {
         paymentSettingsResult,
         staffResult,
         inviteResult,
+        clientResult,
       ] = await Promise.all([
         supabaseClient
           .from("businesses")
           .select(
-            "id, name, owner_user_id, subscription_status, app_access_status, trial_starts_at, trial_ends_at, current_period_ends_at, cancel_at_period_end, payment_customer_id, payment_subscription_id, plan, sms_credit_packs"
+            "id, name, owner_user_id, subscription_status, app_access_status, trial_starts_at, trial_ends_at, current_period_ends_at, cancel_at_period_end, payment_customer_id, payment_subscription_id, plan, sms_credit_packs, payment_provider"
           )
           .eq("id", businessId)
           .maybeSingle(),
@@ -337,6 +345,15 @@ function AccountPageContent() {
         supabaseClient
           .from("staff_invites")
           .select("id", { count: "exact", head: true })
+          .eq("business_id", businessId)
+          .eq("status", "pending")
+          .or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`),
+
+        // Only used to decide whether to suggest importing clients, so a
+        // failure here just hides that suggestion.
+        supabaseClient
+          .from("customers")
+          .select("id", { count: "exact", head: true })
           .eq("business_id", businessId),
       ]);
 
@@ -362,6 +379,7 @@ function AccountPageContent() {
       setSmsSetup(smsSetupResult.data);
       setStaffCount(staffResult.count ?? 0);
       setPendingInviteCount(inviteResult.count ?? 0);
+      setClientCount(clientResult.error ? null : clientResult.count ?? 0);
 
       const ps = paymentSettingsResult.data;
       if (ps) {
@@ -420,6 +438,52 @@ function AccountPageContent() {
     }
   }
 
+  async function handleUpgrade() {
+    setBillingLoading(true);
+    setBillingMessage("");
+    setError("");
+
+    try {
+      const token = await getAccessToken();
+
+      const response = await fetch("/api/billing/portal", {
+        method: "POST",
+        headers: {
+          authorization: `Bearer ${token}`,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({ flow: "upgrade" }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok || !data.url) {
+        throw new Error(data.error ?? "Unable to start your upgrade.");
+      }
+
+      window.location.href = data.url;
+    } catch (error) {
+      setError(
+        error instanceof Error ? error.message : "Unable to start your upgrade."
+      );
+      setBillingLoading(false);
+    }
+  }
+
+  async function handleSendPasswordReset() {
+    if (!userEmail) return;
+    setResetStatus("sending");
+    try {
+      await fetch("/api/auth/forgot-password", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ email: userEmail }),
+      });
+    } finally {
+      setResetStatus("sent");
+    }
+  }
+
   async function handleReactivateBilling() {
     setBillingLoading(true);
     setBillingMessage("");
@@ -448,12 +512,25 @@ function AccountPageContent() {
     }
   }
 
+  const isApple = business?.payment_provider === "apple";
+  const isPro = business?.plan?.trim().toLowerCase() === "pro";
+  const planName = isPro ? "Pro" : "Basic";
+  const planPrice = PLAN_PRICES[isPro ? "pro" : "basic"];
+
+  // Apple-billed plans are managed in iPhone Settings, never through Stripe.
   const shouldShowReactivate =
-    business?.subscription_status === "canceled" ||
-    business?.subscription_status === "incomplete_expired";
+    !isApple &&
+    (business?.subscription_status === "canceled" ||
+      business?.subscription_status === "incomplete_expired");
 
   const canManageBilling =
-    Boolean(business?.payment_customer_id) && !shouldShowReactivate;
+    !isApple && Boolean(business?.payment_customer_id) && !shouldShowReactivate;
+
+  const canUpgrade =
+    !isPro &&
+    canManageBilling &&
+    !business?.cancel_at_period_end &&
+    Boolean(business?.payment_subscription_id);
 
   async function handleAddCreditPack() {
     setCreditPackLoading(true);
@@ -502,24 +579,62 @@ function AccountPageContent() {
   }
 
   const businessName = settings?.business_name ?? business?.name ?? "Your business";
-  const firstName = profile?.full_name?.split(" ")[0] ?? null;
+  const isCanceling = Boolean(business?.cancel_at_period_end);
+  const status = business?.subscription_status ?? null;
+  const packs = business?.sms_credit_packs ?? 0;
+
+  const planSummary = isCanceling
+    ? `Ends ${formatDate(business?.current_period_ends_at ?? null)}`
+    : isTrialing
+    ? `First charge ${formatDate(business?.trial_ends_at ?? null)}`
+    : status === "active"
+    ? `${isApple ? "Renews" : `${planPrice}/month · renews`} ${formatDate(business?.current_period_ends_at ?? null)}`
+    : status === "past_due" || status === "unpaid"
+    ? "Payment failed — update your card"
+    : prettyStatus(status);
+
+  const paymentsLabel = paymentStatus?.payments_enabled
+    ? "Accepting payments"
+    : paymentStatus?.connected
+    ? "Stripe setup not finished"
+    : "Not set up yet";
+
+  const paymentsColor = paymentStatus?.payments_enabled
+    ? "green"
+    : paymentStatus?.connected
+    ? "amber"
+    : "neutral";
+
+  const upgradeButton = canUpgrade ? (
+    <button
+      type="button"
+      className="primary-button"
+      onClick={handleUpgrade}
+      disabled={billingLoading}
+    >
+      {billingLoading ? "Opening..." : "Upgrade to Pro"}
+    </button>
+  ) : null;
 
   return (
     <main className="site-shell">
-      <section className="mx-auto min-h-screen max-w-7xl px-4 py-8 sm:px-6 sm:py-10">
+      <section className="mx-auto min-h-screen max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
 
         {/* Page header */}
         <div className="mb-8">
-          <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[var(--rose-primary)]">
-            Wagzly Account
-          </p>
-          <h1 className="mt-2 text-4xl font-bold text-[var(--text-primary)]">
-            {firstName ? `Hey, ${firstName} 👋` : "Your Account"}
+          <p className="eyebrow">Wagzly account</p>
+          <h1 className="mt-3 text-3xl font-bold text-[var(--text-primary)] sm:text-4xl">
+            {businessName}
           </h1>
-          <p className="mt-2 max-w-2xl text-[var(--text-secondary)]">
-            Manage your subscription, billing, business profile, staff,
-            messaging, and account access.
-          </p>
+          {profile?.full_name || userEmail ? (
+            <p className="mt-2 text-sm text-[var(--text-secondary)]">
+              Signed in as{" "}
+              <span className="font-semibold text-[var(--text-primary)]">
+                {profile?.full_name ?? userEmail}
+              </span>
+              {profile?.full_name && userEmail ? ` · ${userEmail}` : null}
+            </p>
+          ) : null}
         </div>
 
         {error ? (
@@ -528,94 +643,86 @@ function AccountPageContent() {
           </div>
         ) : null}
 
-        {/* Trial countdown banner */}
-        {isTrialing && trialDaysLeft !== null && trialDaysLeft <= 7 ? (
-          <div className="mb-6 flex items-start gap-4 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4">
-            <div className="mt-0.5 text-amber-500">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
-              </svg>
-            </div>
-            <div>
-              <p className="text-sm font-bold text-amber-800">
-                {trialDaysLeft === 0
-                  ? "Your trial ends today"
-                  : `${trialDaysLeft} day${trialDaysLeft === 1 ? "" : "s"} left in your trial`}
-              </p>
-              <p className="mt-0.5 text-sm text-amber-700">
-                After your trial, you&apos;ll need an active subscription to continue using Wagzly.{" "}
+        {/* Trial countdown */}
+        {isTrialing && !isCanceling && trialDaysLeft !== null && trialDaysLeft <= 7 ? (
+          <Notice tone="amber">
+            <p className="text-sm font-bold">
+              {trialDaysLeft === 0
+                ? "Your free trial ends today"
+                : `${trialDaysLeft} day${trialDaysLeft === 1 ? "" : "s"} left in your free trial`}
+            </p>
+            <p className="mt-0.5 text-sm">
+              {isApple
+                ? `Your Wagzly ${planName} plan starts ${formatDate(business?.trial_ends_at ?? null)} and Apple will charge you then. To avoid being charged, cancel in ${APPLE_MANAGE_TEXT} before that date.`
+                : `Your Wagzly ${planName} plan (${planPrice}/month) starts ${formatDate(business?.trial_ends_at ?? null)} and the card you added at signup will be charged. To avoid being charged, cancel before then.`}{" "}
+              {!isApple ? (
                 <button
                   type="button"
                   onClick={() => setActiveTab("billing")}
                   className="font-semibold underline underline-offset-2"
                 >
-                  View billing →
+                  View billing
                 </button>
-              </p>
-            </div>
-          </div>
+              ) : null}
+            </p>
+          </Notice>
         ) : null}
 
         {/* Cancel warning */}
-        {business?.cancel_at_period_end ? (
-          <div className="mb-6 flex items-start gap-4 rounded-2xl border border-red-200 bg-red-50 px-5 py-4">
-            <div className="mt-0.5 text-red-500">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5">
-                <circle cx="12" cy="12" r="10" />
-                <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4m0 4h.01" />
-              </svg>
-            </div>
-            <div>
-              <p className="text-sm font-bold text-red-800">
-                Subscription canceling {formatDate(business.current_period_ends_at)}
-              </p>
-              <p className="mt-0.5 text-sm text-red-700">
-                Your account will lose access after the current period ends.{" "}
+        {isCanceling ? (
+          <Notice tone="red">
+            <p className="text-sm font-bold">
+              Your plan ends {formatDate(business?.current_period_ends_at ?? null)}
+            </p>
+            <p className="mt-0.5 text-sm">
+              You&apos;ll lose access to Wagzly after that date.{" "}
+              {isApple ? (
+                `To keep your plan, resubscribe in ${APPLE_MANAGE_TEXT}.`
+              ) : (
                 <button
                   type="button"
                   onClick={handleOpenBillingPortal}
                   disabled={billingLoading}
                   className="font-semibold underline underline-offset-2"
                 >
-                  Manage billing to undo →
+                  Keep my plan
                 </button>
-              </p>
-            </div>
-          </div>
+              )}
+            </p>
+          </Notice>
         ) : null}
 
-        <div className="grid gap-6 lg:grid-cols-[260px_1fr]">
+        {/* Mobile tabs */}
+        <nav className="-mx-4 mb-6 flex gap-2 overflow-x-auto px-4 pb-1 lg:hidden" style={{ scrollbarWidth: "none" }}>
+          {tabs.map((tab) => (
+            <button
+              key={tab.key}
+              type="button"
+              onClick={() => setActiveTab(tab.key)}
+              className={`inline-flex shrink-0 items-center gap-2 rounded-full px-4 py-2.5 text-sm font-semibold transition-colors ${
+                activeTab === tab.key
+                  ? "bg-[var(--rose-primary)] text-white"
+                  : "border border-[var(--divider-soft)] bg-white text-[var(--text-secondary)]"
+              }`}
+            >
+              {tab.icon}
+              {tab.label}
+            </button>
+          ))}
+        </nav>
 
-          {/* Sidebar */}
-          <aside className="space-y-3">
-            <div className="soft-card h-fit p-3 lg:sticky lg:top-6">
+        <div className="grid gap-6 lg:grid-cols-[240px_1fr]">
 
-              {/* Mobile select */}
-              <div className="lg:hidden">
-                <label className="mb-2 block text-xs font-semibold uppercase tracking-[0.16em] text-[var(--rose-primary)]">
-                  Account section
-                </label>
-                <select
-                  value={activeTab}
-                  onChange={(event) => setActiveTab(event.target.value as Tab)}
-                  className="w-full rounded-2xl border border-[var(--soft-border)] bg-white px-4 py-3 text-sm font-bold text-[var(--text-primary)] outline-none"
-                >
-                  {tabs.map((tab) => (
-                    <option key={tab.key} value={tab.key}>
-                      {tab.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Desktop nav */}
-              <nav className="hidden lg:block lg:space-y-1">
+          {/* Desktop sidebar */}
+          <aside className="hidden lg:block">
+            <div className="soft-card sticky top-28 p-3">
+              <nav className="space-y-1">
                 {tabs.map((tab) => (
                   <button
                     key={tab.key}
                     type="button"
                     onClick={() => setActiveTab(tab.key)}
-                    className={`flex w-full items-center gap-2.5 rounded-2xl px-4 py-3 text-left text-sm font-semibold transition-all ${
+                    className={`flex w-full items-center gap-2.5 rounded-2xl px-4 py-3 text-left text-sm font-semibold transition-colors ${
                       activeTab === tab.key
                         ? "bg-[var(--rose-primary)] text-white"
                         : "text-[var(--text-secondary)] hover:bg-[var(--soft-surface)] hover:text-[var(--text-primary)]"
@@ -626,196 +733,105 @@ function AccountPageContent() {
                   </button>
                 ))}
               </nav>
-
-              {/* Status widget */}
-              <div className="mt-3 rounded-2xl bg-[var(--soft-surface)] p-4">
-                <div className="flex items-center justify-between">
-                  <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--rose-primary)]">
-                    Status
-                  </p>
-                  <StatusBadge status={business?.subscription_status} />
-                </div>
-                <p className="mt-2 text-base font-bold capitalize text-[var(--text-primary)]">
-                  {prettyStatus(business?.subscription_status)}
-                </p>
-                <p className="mt-0.5 text-sm capitalize text-[var(--text-secondary)]">
-                  App: {prettyStatus(business?.app_access_status)}
-                </p>
-                {isTrialing && trialDaysLeft !== null ? (
-                  <p className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-700">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-3 w-3">
-                      <circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" />
-                    </svg>
-                    {trialDaysLeft}d left in trial
-                  </p>
-                ) : null}
-              </div>
-
-              {/* User chip */}
-              {profile?.full_name ? (
-                <div className="mt-3 flex items-center gap-3 rounded-2xl border border-[var(--divider-soft)] bg-white px-3 py-3">
-                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--rose-primary)] text-xs font-bold text-white">
-                    {profile.full_name.charAt(0).toUpperCase()}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-bold text-[var(--text-primary)]">
-                      {profile.full_name}
-                    </p>
-                    <p className="text-xs text-[var(--text-secondary)]">Admin</p>
-                  </div>
-                </div>
-              ) : null}
             </div>
           </aside>
 
           {/* Main content */}
-          <div>
+          <div className="min-w-0">
 
             {/* ── OVERVIEW ── */}
             {activeTab === "overview" ? (
               <div className="space-y-6">
 
-                {/* Hero card */}
-                <section className="soft-card overflow-hidden p-6">
-                  <div className="flex flex-wrap items-start justify-between gap-4">
+                {/* Plan */}
+                <section className="soft-card p-6">
+                  <p className="eyebrow">Your plan</p>
+                  <div className="mt-3 flex flex-wrap items-center gap-3">
+                    <h2 className="text-2xl font-bold text-[var(--text-primary)]">
+                      Wagzly {planName}
+                    </h2>
+                    <StatusBadge status={status} large />
+                  </div>
+                  <p className="mt-1.5 text-sm text-[var(--text-secondary)]">
+                    {planSummary}
+                    {isApple ? " · Billed through Apple" : ""}
+                  </p>
+                  <div className="mt-5 flex flex-wrap gap-3">
+                    {upgradeButton}
+                    <button
+                      type="button"
+                      className="secondary-button"
+                      onClick={() => setActiveTab("billing")}
+                    >
+                      View billing
+                    </button>
+                  </div>
+                </section>
+
+                {/* Import suggestion for new accounts */}
+                {clientCount === 0 ? (
+                  <section className="soft-card flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
                     <div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h2 className="text-2xl font-bold text-[var(--text-primary)]">
-                          {businessName}
-                        </h2>
-                        <PlanBadge plan={business?.plan} />
-                      </div>
-                      <p className="mt-1.5 text-sm text-[var(--text-secondary)]">
-                        {settings?.business_mode
-                          ? settings.business_mode.replaceAll("_", " ")
-                          : "Mobile grooming"}{" "}
-                        · {settings?.sms_timezone ?? "Timezone not set"}
+                      <p className="font-bold text-[var(--text-primary)]">Bring your clients over</p>
+                      <p className="mt-1 text-sm leading-6 text-[var(--text-secondary)]">
+                        Import your clients and pets from MoeGo or Groomer.io in a few minutes.
                       </p>
                     </div>
-                    {settings?.phone ? (
-                      <a
-                        href={`tel:${settings.phone}`}
-                        className="inline-flex items-center gap-2 rounded-2xl border border-[var(--divider-soft)] bg-[var(--soft-surface)] px-4 py-2 text-sm font-semibold text-[var(--text-primary)]"
-                      >
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4 text-[var(--rose-primary)]">
-                          <path strokeLinecap="round" strokeLinejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
-                        </svg>
-                        {settings.phone}
+                    <button
+                      type="button"
+                      className="primary-button shrink-0"
+                      onClick={() => setActiveTab("import")}
+                    >
+                      Import clients
+                    </button>
+                  </section>
+                ) : null}
+
+                {/* Payments + messaging */}
+                <div className="grid gap-6 md:grid-cols-2">
+                  <section className="soft-card flex flex-col p-6">
+                    <p className="eyebrow">Online payments</p>
+                    <StatusLine color={paymentsColor} text={paymentsLabel} />
+                    <p className="mt-2 flex-1 text-sm leading-6 text-[var(--text-secondary)]">
+                      {paymentStatus?.payments_enabled
+                        ? "Clients can pay through payment links and card on file, straight to your Stripe account."
+                        : "Connect Stripe to send payment links and keep a card on file for clients."}
+                    </p>
+                    <button
+                      type="button"
+                      className={`${paymentStatus?.payments_enabled ? "secondary-button" : "primary-button"} mt-5 self-start`}
+                      onClick={() => setActiveTab("payments")}
+                    >
+                      {paymentStatus?.payments_enabled ? "Manage payments" : "Set up payments"}
+                    </button>
+                  </section>
+
+                  <section className="soft-card flex flex-col p-6">
+                    <p className="eyebrow">Text messaging</p>
+                    <StatusLine
+                      color={smsStatusColor(smsSetup?.status)}
+                      text={smsStatusTitle(smsSetup?.status)}
+                    />
+                    <p className="mt-2 flex-1 text-sm leading-6 text-[var(--text-secondary)]">
+                      {smsSetup?.phone_number ? (
+                        <>
+                          Your Wagzly number is{" "}
+                          <span className="font-semibold text-[var(--text-primary)]">
+                            {smsSetup.phone_number}
+                          </span>
+                          .{" "}
+                        </>
+                      ) : null}
+                      Messaging is set up and managed in the Wagzly app under{" "}
+                      <strong className="text-[var(--text-primary)]">Settings → Messaging</strong>.
+                    </p>
+                    {smsSetup?.status === "needs_info" || smsSetup?.status === "failed" ? (
+                      <a href="mailto:support@wagzly.com" className="secondary-button mt-5 self-start">
+                        Get help
                       </a>
                     ) : null}
-                  </div>
-
-                  {/* Quick stats */}
-                  <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-                    <StatTile
-                      label="Plan"
-                      value={business?.plan ?? "Basic"}
-                      accent
-                    />
-                    <StatTile
-                      label="Staff accounts"
-                      value={staffCount.toString()}
-                    />
-                    <StatTile
-                      label="Billing period ends"
-                      value={
-                        business?.current_period_ends_at
-                          ? formatDate(business.current_period_ends_at)
-                          : isTrialing
-                          ? "Trial"
-                          : "Not set"
-                      }
-                      small
-                    />
-                  </div>
-                </section>
-
-                {/* Action cards row */}
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <ActionCard
-                    icon={
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5">
-                        <rect x="2" y="5" width="20" height="14" rx="3" />
-                        <path d="M2 10h20" />
-                      </svg>
-                    }
-                    title="Subscription & billing"
-                    description={
-                      business?.cancel_at_period_end
-                        ? `Canceling ${formatDate(business.current_period_ends_at)}`
-                        : isTrialing
-                        ? `Trial ends ${formatDate(business?.trial_ends_at ?? null)}`
-                        : `${prettyStatus(business?.subscription_status)} · ${business?.plan ?? "Basic"} plan`
-                    }
-                    buttonLabel="Manage billing"
-                    buttonVariant={
-                      business?.cancel_at_period_end ? "danger" : "secondary"
-                    }
-                    onClick={() => setActiveTab("billing")}
-                    statusColor={
-                      business?.cancel_at_period_end
-                        ? "red"
-                        : business?.subscription_status === "active"
-                        ? "green"
-                        : "neutral"
-                    }
-                  />
-                  <ActionCard
-                    icon={
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5">
-                        <circle cx="12" cy="12" r="9" />
-                        <path d="M9 12l2 2 4-4" />
-                      </svg>
-                    }
-                    title="Online payments"
-                    description={
-                      paymentStatus?.payments_enabled
-                        ? "Active"
-                        : paymentStatus?.connected
-                        ? "Setup incomplete"
-                        : "Not connected"
-                    }
-                    buttonLabel="Manage payments"
-                    buttonVariant={
-                      !paymentStatus?.payments_enabled ? "primary" : "secondary"
-                    }
-                    onClick={() => setActiveTab("payments")}
-                    statusColor={
-                      paymentStatus?.payments_enabled
-                        ? "green"
-                        : paymentStatus?.connected
-                        ? "amber"
-                        : "neutral"
-                    }
-                  />
+                  </section>
                 </div>
-
-                {/* Messaging */}
-                <section className="soft-card p-6">
-                  <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[var(--rose-primary)]">
-                    Text messaging
-                  </p>
-                  <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                    <StatTile
-                      label="Status"
-                      value={smsStatusTitle(smsSetup?.status)}
-                      statusColor={smsStatusColor(smsSetup?.status)}
-                    />
-                    <StatTile label="Wagzly phone number" value={smsSetup?.phone_number ?? "Not set"} small />
-                  </div>
-                  <p className="mt-4 text-sm leading-6 text-[var(--text-secondary)]">
-                    Messaging setup and settings are managed in the Wagzly app under{" "}
-                    <strong className="text-[var(--text-primary)]">Settings → Messaging</strong>.
-                    {smsSetup?.status === "needs_info" || smsSetup?.status === "failed" ? (
-                      <>
-                        {" "}Need a hand?{" "}
-                        <a href="mailto:support@wagzly.com" className="font-semibold text-[var(--rose-primary)] hover:underline">
-                          Email support
-                        </a>.
-                      </>
-                    ) : null}
-                  </p>
-                </section>
 
                 {/* Business profile */}
                 <BusinessProfileCard
@@ -826,18 +842,35 @@ function AccountPageContent() {
 
                 {/* Team */}
                 <section className="soft-card p-6">
-                  <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[var(--rose-primary)]">
-                    Team
-                  </p>
-                  <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                    <StatTile label="Active staff accounts" value={staffCount.toString()} accent />
+                  <p className="eyebrow">Team</p>
+                  <div className="mt-4 grid grid-cols-2 gap-4">
+                    <StatTile label="Groomer logins" value={staffCount.toString()} />
                     <StatTile label="Pending invites" value={pendingInviteCount.toString()} />
                   </div>
                   <p className="mt-4 text-sm leading-6 text-[var(--text-secondary)]">
-                    Manage staff in the Wagzly app under{" "}
+                    Add groomers in the Wagzly app under{" "}
                     <strong className="text-[var(--text-primary)]">Settings → Staff</strong>.
-                    Staff accounts sign up with an invite link — not through this page.
+                    Each groomer joins with an invite link and creates their own login.
                   </p>
+                  {!isPro ? (
+                    <div className="mt-4 flex flex-col gap-3 rounded-2xl bg-[var(--soft-surface)] p-4 sm:flex-row sm:items-center sm:justify-between">
+                      <p className="text-sm leading-6 text-[var(--text-secondary)]">
+                        {isTrialing
+                          ? "Groomer logins work during your free trial. After it ends, they're included with Pro only."
+                          : "Groomer logins are included with Pro. On Basic, groomers can't sign in to the app."}
+                      </p>
+                      {canUpgrade ? (
+                        <button
+                          type="button"
+                          className="secondary-button shrink-0"
+                          onClick={handleUpgrade}
+                          disabled={billingLoading}
+                        >
+                          Upgrade to Pro
+                        </button>
+                      ) : null}
+                    </div>
+                  ) : null}
                 </section>
 
                 <DownloadAppCard />
@@ -856,177 +889,181 @@ function AccountPageContent() {
                   </div>
                 ) : null}
 
-                {/* Plan banner */}
-                <section className="soft-card overflow-hidden">
-                  <div className="bg-gradient-to-r from-[var(--soft-surface)] to-white px-6 py-5">
-                    <div className="flex flex-wrap items-center gap-3">
-                      <div>
-                        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--rose-primary)]">
-                          Current plan
-                        </p>
-                        <div className="mt-1 flex items-center gap-2">
-                          <p className="text-2xl font-bold capitalize text-[var(--text-primary)]">
-                            {business?.plan ?? "Basic"}
-                          </p>
-                          <PlanBadge plan={business?.plan} />
-                        </div>
-                      </div>
-                      <div className="ml-auto">
-                        <StatusBadge status={business?.subscription_status} large />
-                      </div>
-                    </div>
+                {/* Plan */}
+                <section className="soft-card p-6">
+                  <p className="eyebrow">Current plan</p>
+                  <div className="mt-3 flex flex-wrap items-center gap-3">
+                    <h2 className="text-2xl font-bold text-[var(--text-primary)]">
+                      Wagzly {planName}
+                    </h2>
+                    <StatusBadge status={status} large />
                   </div>
 
-                  <div className="px-6 py-5">
-                    <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="mt-5 grid gap-4 sm:grid-cols-2">
+                    {isCanceling ? (
                       <Info
-                        label="Subscription status"
-                        value={prettyStatus(business?.subscription_status)}
-                      />
-                      {isTrialing ? (
-                        <Info
-                          label="Trial ends"
-                          value={formatDate(business?.trial_ends_at ?? null)}
-                        />
-                      ) : null}
-                      <Info
-                        label="Current period ends"
+                        label="Access ends"
                         value={formatDate(business?.current_period_ends_at ?? null)}
+                        warn
                       />
-                      <Info
-                        label="Canceling at period end"
-                        value={business?.cancel_at_period_end ? "Yes — see warning above" : "No"}
-                        warn={business?.cancel_at_period_end ?? false}
-                      />
-                    </div>
-
-                    <div className="mt-6 flex flex-wrap gap-3">
-                      {canManageBilling ? (
-                        <button
-                          type="button"
-                          className="primary-button"
-                          onClick={handleOpenBillingPortal}
-                          disabled={billingLoading}
-                        >
-                          {billingLoading ? "Opening..." : "Manage billing"}
-                        </button>
-                      ) : null}
-
-                      {shouldShowReactivate ? (
-                        <button
-                          type="button"
-                          className="primary-button"
-                          onClick={handleReactivateBilling}
-                          disabled={billingLoading}
-                        >
-                          {billingLoading ? "Opening..." : "Reactivate billing"}
-                        </button>
-                      ) : null}
-                    </div>
-
-                    <p className="mt-5 text-sm text-[var(--text-secondary)]">
-                      Use <strong className="text-[var(--text-primary)]">Manage billing</strong> to update your card, view invoices, or cancel your subscription.
-                      If your account was fully canceled, use <strong className="text-[var(--text-primary)]">Reactivate billing</strong> to start a new subscription.
-                    </p>
-
-                    {!canManageBilling && !shouldShowReactivate ? (
-                      <p className="mt-3 text-sm font-semibold text-[var(--text-secondary)]">
-                        Billing is not connected to this account yet.
-                      </p>
-                    ) : null}
-                  </div>
-                </section>
-
-                {/* SMS Credit Packs */}
-                <section className="soft-card overflow-hidden">
-                  <div className="px-6 py-5">
-                    <div className="flex flex-wrap items-start justify-between gap-3">
-                      <div>
-                        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--rose-primary)]">
-                          SMS Credit Packs
-                        </p>
-                        <p className="mt-1 text-sm text-[var(--text-secondary)]">
-                          Each pack adds 350 SMS/month &middot; $9.99&thinsp;/&thinsp;pack&thinsp;/&thinsp;month
-                        </p>
-                      </div>
-                      {business?.plan !== "pro" ? (
-                        <span className="rounded-full border border-[var(--divider-soft)] bg-[var(--soft-surface)] px-3 py-1 text-xs font-bold text-[var(--text-secondary)]">
-                          Pro only
-                        </span>
-                      ) : null}
-                    </div>
-
-                    {business?.plan === "pro" ? (
+                    ) : isTrialing ? (
                       <>
-                        <div className="mt-5 flex items-center gap-5">
-                          {/* Stepper */}
-                          <div className="flex items-center gap-3">
-                            <button
-                              type="button"
-                              onClick={handleRemoveCreditPack}
-                              disabled={
-                                creditPackLoading ||
-                                (business.sms_credit_packs ?? 0) === 0
-                              }
-                              className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--divider-soft)] bg-white text-lg font-bold text-[var(--text-primary)] transition-opacity disabled:opacity-40"
-                              aria-label="Remove one credit pack"
-                            >
-                              −
-                            </button>
-
-                            <div className="min-w-[52px] text-center">
-                              <p className="text-2xl font-bold text-[var(--text-primary)]">
-                                {business.sms_credit_packs ?? 0}
-                              </p>
-                              <p className="text-xs text-[var(--text-secondary)]">
-                                {(business.sms_credit_packs ?? 0) === 1 ? "pack" : "packs"}
-                              </p>
-                            </div>
-
-                            <button
-                              type="button"
-                              onClick={handleAddCreditPack}
-                              disabled={creditPackLoading}
-                              className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--rose-primary)] text-lg font-bold text-white transition-opacity disabled:opacity-40"
-                              aria-label="Add one credit pack"
-                            >
-                              +
-                            </button>
-                          </div>
-
-                          {/* Summary */}
-                          <div className="rounded-2xl bg-[var(--soft-surface)] px-4 py-3">
-                            <p className="text-sm font-bold text-[var(--text-primary)]">
-                              +{(business.sms_credit_packs ?? 0) * 350} SMS&thinsp;/&thinsp;month
-                            </p>
-                            {(business.sms_credit_packs ?? 0) > 0 ? (
-                              <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
-                                +${((business.sms_credit_packs ?? 0) * 9.99).toFixed(2)}&thinsp;/&thinsp;month added to your bill
-                              </p>
-                            ) : (
-                              <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
-                                No packs active
-                              </p>
-                            )}
-                          </div>
-                        </div>
-
-                        {creditPackError ? (
-                          <p className="mt-3 text-sm font-semibold text-red-600">
-                            {creditPackError}
-                          </p>
+                        <Info label="Free trial ends" value={formatDate(business?.trial_ends_at ?? null)} />
+                        {!isApple ? (
+                          <Info label="After that" value={`${planPrice}/month`} capitalize={false} />
                         ) : null}
-
-                        <p className="mt-4 text-xs text-[var(--text-secondary)]">
-                          Credits are available immediately. Packs are billed at your next renewal alongside your subscription. You can remove a pack at any time as long as your usage this period stays within the remaining limit.
-                        </p>
+                      </>
+                    ) : status === "active" ? (
+                      <>
+                        {!isApple ? (
+                          <Info
+                            label="Price"
+                            value={
+                              packs > 0
+                                ? `${planPrice}/month + ${packs} text pack${packs === 1 ? "" : "s"}`
+                                : `${planPrice}/month`
+                            }
+                            capitalize={false}
+                          />
+                        ) : null}
+                        <Info label="Next renewal" value={formatDate(business?.current_period_ends_at ?? null)} />
                       </>
                     ) : (
-                      <p className="mt-4 text-sm text-[var(--text-secondary)]">
-                        Upgrade to <strong className="text-[var(--text-primary)]">Wagzly Pro</strong> to add SMS credit packs and increase your messaging limit.
-                      </p>
+                      <Info label="Status" value={prettyStatus(status)} warn={status === "past_due" || status === "unpaid"} />
                     )}
                   </div>
+
+                  {isApple ? (
+                    <div className="mt-6 rounded-2xl bg-[var(--soft-surface)] p-5">
+                      <p className="font-bold text-[var(--text-primary)]">Billed through Apple</p>
+                      <p className="mt-1 text-sm leading-6 text-[var(--text-secondary)]">
+                        You subscribed in the Wagzly iPhone app, so Apple handles your billing.
+                        To change your plan, update your payment method, or cancel, go to{" "}
+                        {APPLE_MANAGE_TEXT}.
+                        {!isPro ? " You can also upgrade to Pro from inside the Wagzly app." : ""}
+                      </p>
+                      <a
+                        href="https://apps.apple.com/account/subscriptions"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="secondary-button mt-4 inline-flex"
+                      >
+                        Open Apple subscriptions
+                      </a>
+                    </div>
+                  ) : (
+                    <>
+                      <div className="mt-6 flex flex-wrap gap-3">
+                        {upgradeButton}
+                        {canManageBilling ? (
+                          <button
+                            type="button"
+                            className={canUpgrade ? "secondary-button" : "primary-button"}
+                            onClick={handleOpenBillingPortal}
+                            disabled={billingLoading}
+                          >
+                            {billingLoading ? "Opening..." : "Manage billing"}
+                          </button>
+                        ) : null}
+                        {shouldShowReactivate ? (
+                          <button
+                            type="button"
+                            className="primary-button"
+                            onClick={handleReactivateBilling}
+                            disabled={billingLoading}
+                          >
+                            {billingLoading ? "Opening..." : "Restart my plan"}
+                          </button>
+                        ) : null}
+                      </div>
+
+                      <p className="mt-4 text-sm leading-6 text-[var(--text-secondary)]">
+                        {canManageBilling && isCanceling
+                          ? "Changed your mind? Manage billing opens Stripe, where you can keep your plan, update your card, or download past invoices."
+                          : canManageBilling
+                          ? "Manage billing opens Stripe, where you can update your card, download past invoices, or cancel."
+                          : shouldShowReactivate
+                          ? "Your plan was canceled. Restart it any time — your data is still here."
+                          : "Billing isn't connected to this account yet. Email support@wagzly.com and we'll sort it out."}
+                      </p>
+                    </>
+                  )}
+                </section>
+
+                {/* Text packs */}
+                <section className="soft-card p-6">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <p className="eyebrow">Extra text packs</p>
+                      <p className="mt-2 text-sm text-[var(--text-secondary)]">
+                        Each pack adds 350 texts a month for $9.99/month.
+                      </p>
+                    </div>
+                    {!isPro ? (
+                      <span className="rounded-full bg-[var(--soft-surface)] px-3 py-1 text-xs font-bold text-[var(--text-secondary)]">
+                        Pro add-on
+                      </span>
+                    ) : null}
+                  </div>
+
+                  {isPro && !isApple ? (
+                    <>
+                      <div className="mt-5 flex flex-wrap items-center gap-5">
+                        <div className="flex items-center gap-3">
+                          <button
+                            type="button"
+                            onClick={handleRemoveCreditPack}
+                            disabled={creditPackLoading || packs === 0}
+                            className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--divider-soft)] bg-white text-lg font-bold text-[var(--text-primary)] transition-opacity disabled:opacity-40"
+                            aria-label="Remove one text pack"
+                          >
+                            −
+                          </button>
+                          <div className="min-w-[52px] text-center">
+                            <p className="text-2xl font-bold text-[var(--text-primary)]">{packs}</p>
+                            <p className="text-xs text-[var(--text-secondary)]">{packs === 1 ? "pack" : "packs"}</p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={handleAddCreditPack}
+                            disabled={creditPackLoading}
+                            className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--rose-primary)] text-lg font-bold text-white transition-opacity disabled:opacity-40"
+                            aria-label="Add one text pack"
+                          >
+                            +
+                          </button>
+                        </div>
+                        <div className="rounded-2xl bg-[var(--soft-surface)] px-4 py-3">
+                          <p className="text-sm font-bold text-[var(--text-primary)]">
+                            {packs > 0 ? `+${packs * 350} texts a month` : "No packs added"}
+                          </p>
+                          {packs > 0 ? (
+                            <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
+                              +${(packs * 9.99).toFixed(2)}/month on your bill
+                            </p>
+                          ) : null}
+                        </div>
+                      </div>
+
+                      {creditPackError ? (
+                        <p className="mt-3 text-sm font-semibold text-red-600">{creditPackError}</p>
+                      ) : null}
+
+                      <p className="mt-4 text-xs leading-5 text-[var(--text-secondary)]">
+                        Texts are available right away, and packs are billed with your next renewal.
+                        You can remove a pack as long as this month&apos;s usage still fits in what&apos;s left.
+                      </p>
+                    </>
+                  ) : isPro && isApple ? (
+                    <p className="mt-4 text-sm text-[var(--text-secondary)]">
+                      Text packs aren&apos;t available yet for plans billed through Apple.
+                      Email support@wagzly.com if you need more texts.
+                    </p>
+                  ) : (
+                    <p className="mt-4 text-sm text-[var(--text-secondary)]">
+                      Basic includes 400 texts a month. Pro includes 1,500, and you can add packs on top.
+                    </p>
+                  )}
                 </section>
               </div>
             ) : null}
@@ -1035,29 +1072,60 @@ function AccountPageContent() {
             {activeTab === "payments" ? (
               <StripeConnectSection
                 accessToken={accessToken}
-                isPro={business?.plan === "pro"}
+                isPro={isPro}
                 initialStatus={paymentStatus}
                 justConnected={justConnected}
               />
             ) : null}
 
-            {/* ── SECURITY ── */}
-            {activeTab === "security" ? (
+            {/* ── IMPORT ── */}
+            {activeTab === "import" ? (
+              <MoeGoImporter accessToken={accessToken} />
+            ) : null}
+
+            {/* ── ACCOUNT & HELP ── */}
+            {activeTab === "account" ? (
               <div className="space-y-6">
-                <AccountCard title="Account & Security">
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <Info label="Account owner" value={profile?.full_name} />
-                    <Info label="Account role" value="Admin" />
+                <section className="soft-card p-6">
+                  <p className="eyebrow">Your account</p>
+                  <div className="mt-4 grid gap-4 sm:grid-cols-3">
+                    <Info label="Name" value={profile?.full_name} />
+                    <Info label="Email" value={userEmail} capitalize={false} />
                     <Info label="Business" value={businessName} />
                   </div>
 
-                  <div className="mt-6 border-t border-[var(--divider-soft)] pt-6">
-                    <p className="text-sm font-bold text-[var(--text-primary)]">Sign out</p>
-                    <p className="mt-1.5 text-sm text-[var(--text-secondary)]">
-                      You&apos;ll be signed out of this account management portal. The Wagzly mobile app uses its own session.
-                    </p>
+                  <div className="mt-6 flex flex-col gap-4 border-t border-[var(--divider-soft)] pt-6 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                      <p className="text-sm font-bold text-[var(--text-primary)]">Password</p>
+                      <p className="mt-1 text-sm text-[var(--text-secondary)]">
+                        {resetStatus === "sent"
+                          ? `Check ${userEmail} for a link to set a new password.`
+                          : "We'll email you a link to set a new password."}
+                      </p>
+                    </div>
                     <button
-                      className="secondary-button mt-4"
+                      type="button"
+                      className="secondary-button shrink-0"
+                      onClick={handleSendPasswordReset}
+                      disabled={!userEmail || resetStatus !== "idle"}
+                    >
+                      {resetStatus === "sending"
+                        ? "Sending..."
+                        : resetStatus === "sent"
+                        ? "Email sent"
+                        : "Send reset email"}
+                    </button>
+                  </div>
+
+                  <div className="mt-6 flex flex-col gap-4 border-t border-[var(--divider-soft)] pt-6 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                      <p className="text-sm font-bold text-[var(--text-primary)]">Sign out</p>
+                      <p className="mt-1 text-sm text-[var(--text-secondary)]">
+                        Signs you out of this website. The Wagzly app stays signed in.
+                      </p>
+                    </div>
+                    <button
+                      className="secondary-button shrink-0"
                       type="button"
                       onClick={handleSignOut}
                       disabled={signingOut}
@@ -1065,103 +1133,63 @@ function AccountPageContent() {
                       {signingOut ? "Signing out..." : "Sign out"}
                     </button>
                   </div>
-                </AccountCard>
-
-                <section className="rounded-2xl border border-red-200 bg-red-50 p-6">
-                  <div className="flex items-start gap-3">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="mt-0.5 h-5 w-5 shrink-0 text-red-500">
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
-                    </svg>
-                    <div>
-                      <p className="text-sm font-bold text-red-800">Danger zone</p>
-                      <p className="mt-1.5 text-sm leading-6 text-red-700/90">
-                        To request permanent deletion of your Wagzly account and all associated business data, visit our account deletion page.
-                        This action cannot be undone.
-                      </p>
-                      <a
-                        href="/delete-account"
-                        className="secondary-button mt-4 inline-flex border-red-300 bg-white text-red-700 hover:bg-red-100"
-                      >
-                        Request account deletion
-                      </a>
-                    </div>
-                  </div>
                 </section>
-              </div>
-            ) : null}
-
-            {/* ── SUPPORT ── */}
-            {activeTab === "support" ? (
-              <div className="space-y-6">
-                <AccountCard title="Get Help">
-                  <p className="text-[var(--text-secondary)]">
-                    Need help with setup, billing, messaging, or your Wagzly account?
-                    We&apos;re happy to help.
-                  </p>
-
-                  <div className="mt-5 flex flex-wrap gap-3">
-                    <a
-                      href="mailto:support@wagzly.com"
-                      className="primary-button"
-                    >
-                      Email support
-                    </a>
-                    <Link href="/" className="secondary-button">
-                      Back to home
-                    </Link>
-                  </div>
-                </AccountCard>
 
                 <section className="soft-card p-6">
-                  <h2 className="text-lg font-bold text-[var(--text-primary)]">
-                    Common questions
-                  </h2>
+                  <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                      <p className="eyebrow">Help</p>
+                      <p className="mt-3 text-sm leading-6 text-[var(--text-secondary)]">
+                        Email{" "}
+                        <a href="mailto:support@wagzly.com" className="font-semibold text-[var(--rose-primary)] hover:underline">
+                          support@wagzly.com
+                        </a>{" "}
+                        and we&apos;ll get back to you as soon as we can.
+                      </p>
+                    </div>
+                    <a href="mailto:support@wagzly.com" className="primary-button shrink-0">
+                      Email support
+                    </a>
+                  </div>
 
-                  <div className="mt-4 space-y-3">
+                  <div className="mt-6 space-y-3">
                     <SupportRow
-                      title="How do I add or manage staff?"
-                      body='Open the Wagzly app and go to Settings → Staff. Staff members use an invite link to create their own login — they do not sign up through this website.'
+                      title="How do I add or manage groomers?"
+                      body="Open the Wagzly app and go to Settings → Staff. Each groomer joins with an invite link and creates their own login. Groomer logins are included with Pro, and with every plan during the free trial."
                     />
                     <SupportRow
                       title="How do I update my billing or cancel?"
-                      body='Go to the Billing tab on this page and click "Manage billing." You can update your payment method, view invoices, or cancel your subscription from the Stripe portal.'
+                      body={`Go to the Billing tab and choose "Manage billing" to update your card, download invoices, or cancel in Stripe. If you subscribed in the iPhone app, Apple handles your billing instead: go to ${APPLE_MANAGE_TEXT}.`}
                     />
                     <SupportRow
-                      title="When will my SMS texting number be approved?"
-                      body="Toll-free number verification typically takes a few business days after you submit the messaging setup form. You'll be notified when your status changes."
+                      title="When will my texting number be ready?"
+                      body="When you finish messaging setup in the Wagzly app (Settings → Messaging), Wagzly gets you a local texting number and registers it with the phone carriers. Approval usually takes a few business days, and your status shows on the Overview tab."
                     />
                     <SupportRow
-                      title="How do I edit my business name, hours, or services?"
-                      body="All business settings — name, hours, services, staff, and more — are managed inside the Wagzly mobile app under the Settings section."
+                      title="Where do I change my business details?"
+                      body="Edit your business name, phone, and website on the Overview tab. Hours, services, and everything else are in the Wagzly app under Settings."
                     />
                     <SupportRow
                       title="I forgot my password. What do I do?"
-                      body='Go to the Login page and use the "Forgot password?" link to receive a password reset email at your registered address.'
+                      body={'Use "Send reset email" above, or "Forgot password?" on the login page, and we\'ll email you a link to set a new one.'}
                     />
                   </div>
                 </section>
 
-                <section className="soft-card p-6">
-                  <h2 className="text-lg font-bold text-[var(--text-primary)]">
-                    Contact us
-                  </h2>
-                  <p className="mt-2 text-sm text-[var(--text-secondary)]">
-                    Email us at{" "}
-                    <a
-                      href="mailto:support@wagzly.com"
-                      className="font-semibold text-[var(--rose-primary)] hover:underline"
-                    >
-                      support@wagzly.com
-                    </a>{" "}
-                    and we&apos;ll get back to you as soon as possible.
+                <section className="rounded-[22px] border border-red-200 bg-red-50 p-6">
+                  <p className="text-sm font-bold text-red-800">Delete your account</p>
+                  <p className="mt-1.5 text-sm leading-6 text-red-700/90">
+                    Request permanent deletion of your Wagzly account and all of your business data.
+                    This can&apos;t be undone.
                   </p>
+                  <a
+                    href="/delete-account"
+                    className="secondary-button mt-4 inline-flex border-red-300 bg-white text-red-700 hover:bg-red-100"
+                  >
+                    Request account deletion
+                  </a>
                 </section>
               </div>
-            ) : null}
-
-            {/* ── IMPORT ── */}
-            {activeTab === "import" ? (
-              <MoeGoImporter accessToken={accessToken} />
             ) : null}
 
           </div>
@@ -1191,21 +1219,6 @@ function AccountLoading() {
         </div>
       </section>
     </main>
-  );
-}
-
-function AccountCard({
-  title,
-  children,
-}: {
-  title: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <section className="soft-card p-6">
-      <h2 className="text-2xl font-bold text-[var(--text-primary)]">{title}</h2>
-      <div className="mt-5">{children}</div>
-    </section>
   );
 }
 
@@ -1302,54 +1315,36 @@ function StatTile({
   );
 }
 
-function ActionCard({
-  icon,
-  title,
-  description,
-  buttonLabel,
-  buttonVariant,
-  onClick,
-  statusColor,
+function Notice({
+  tone,
+  children,
 }: {
-  icon: React.ReactNode;
-  title: string;
-  description: string;
-  buttonLabel: string;
-  buttonVariant: "primary" | "secondary" | "danger";
-  onClick: () => void;
-  statusColor?: string;
+  tone: "amber" | "red";
+  children: React.ReactNode;
 }) {
-  const borderColor =
-    statusColor === "green"
-      ? "border-green-200"
-      : statusColor === "red"
-      ? "border-red-300"
-      : statusColor === "amber"
-      ? "border-amber-200"
-      : "border-[var(--divider-soft)]";
-
-  const btnClass =
-    buttonVariant === "primary"
-      ? "primary-button"
-      : buttonVariant === "danger"
-      ? "inline-flex items-center justify-center rounded-2xl border border-red-300 bg-red-50 px-4 py-2.5 text-sm font-bold text-red-700 hover:bg-red-100 transition-colors"
-      : "secondary-button";
-
+  const style =
+    tone === "amber"
+      ? "border-amber-200 bg-amber-50 text-amber-800"
+      : "border-red-200 bg-red-50 text-red-800";
   return (
-    <section
-      className={`soft-card border p-5 ${borderColor}`}
-    >
-      <div className="flex items-center gap-2.5 text-[var(--rose-primary)]">
-        {icon}
-        <p className="text-sm font-bold text-[var(--text-primary)]">{title}</p>
-      </div>
-      <p className="mt-2 text-sm leading-5 text-[var(--text-secondary)]">
-        {description}
-      </p>
-      <button type="button" className={`${btnClass} mt-4 text-sm`} onClick={onClick}>
-        {buttonLabel}
-      </button>
-    </section>
+    <div className={`mb-6 rounded-2xl border px-5 py-4 ${style}`}>{children}</div>
+  );
+}
+
+function StatusLine({ color, text }: { color: string; text: string }) {
+  const dot =
+    color === "green"
+      ? "bg-green-500"
+      : color === "red"
+      ? "bg-red-500"
+      : color === "amber"
+      ? "bg-amber-400"
+      : "bg-[var(--divider-soft)]";
+  return (
+    <p className="mt-3 flex items-center gap-2 text-lg font-bold text-[var(--text-primary)]">
+      <span className={`inline-block h-2.5 w-2.5 shrink-0 rounded-full ${dot}`} />
+      {text}
+    </p>
   );
 }
 
@@ -1382,30 +1377,6 @@ function StatusBadge({
   );
 }
 
-function PlanBadge({ plan }: { plan?: string | null }) {
-  const isPro =
-    plan?.toLowerCase().includes("pro") ||
-    plan?.toLowerCase().includes("premium");
-
-  if (isPro) {
-    return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-[var(--rose-primary)] px-2.5 py-0.5 text-xs font-bold text-white">
-        <svg viewBox="0 0 24 24" fill="currentColor" className="h-3 w-3">
-          <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
-        </svg>
-        {plan}
-      </span>
-    );
-  }
-
-  return (
-    <span className="inline-flex items-center rounded-full bg-[var(--soft-surface)] px-2.5 py-0.5 text-xs font-semibold capitalize text-[var(--text-secondary)]">
-      {plan ?? "Basic"}
-    </span>
-  );
-}
-
-
 function DownloadAppCard() {
   return (
     <section className="soft-card p-6">
@@ -1418,9 +1389,8 @@ function DownloadAppCard() {
       </h2>
 
       <p className="mt-3 max-w-2xl text-sm leading-6 text-[var(--text-secondary)]">
-        After creating your account, download the Wagzly app to start managing
-        your schedule, clients, pets, payments, messaging, and grooming day from
-        your supported iPhone or Android device.
+        Your schedule, clients, pets, payments, and messages all live in the
+        Wagzly app. Sign in with the same email and password you use here.
       </p>
 
       <div className="mt-6 flex flex-wrap items-center gap-5">
