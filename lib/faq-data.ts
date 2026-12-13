@@ -1,5 +1,3 @@
-import { changed } from "./audit-changes";
-
 export const faqs = [
   {
     q: "Is there a free trial?",
@@ -11,11 +9,11 @@ export const faqs = [
   },
   {
     q: "Can I bring my existing data over?",
-    a: changed("Yes. Wagzly can import your clients and pets from MoeGo or Groomer.io on both Basic and Pro, so switching over doesn't mean starting from zero."),
+    a: "Yes. Wagzly can import your clients and pets from MoeGo or Groomer.io on both Basic and Pro, so switching over doesn't mean starting from zero.",
   },
   {
     q: "What's the difference between Basic and Pro?",
-    a: changed("Both plans include the full scheduling system, client & pet profiles, route planning, mileage tracking, invoices, and tip tracking. Pro adds groomer logins for unlimited staff, unlimited vans, payments with no Wagzly fee, expense tracking, and a larger monthly SMS allotment."),
+    a: "Both plans include the full scheduling system, client & pet profiles, route planning, mileage tracking, invoices, and tip tracking. Pro adds groomer logins for unlimited staff, unlimited vans, payments with no Wagzly fee, expense tracking, and a larger monthly SMS allotment.",
   },
   {
     q: "What devices does Wagzly work on?",

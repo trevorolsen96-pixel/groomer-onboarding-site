@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BriefcaseIcon, Check, ScissorsIcon } from "../../components/Icons";
-import { changed } from "../../lib/audit-changes";
-import Hl from "../../components/Hl";
 import Image from "next/image";
 
 export const metadata: Metadata = {
@@ -54,14 +52,14 @@ export default function FeaturesPage() {
                 </p>
                 <ul className="mt-5 space-y-2.5">
                   {[
-                    changed("Day board and month calendar views"),
+                    "Day board and month calendar views",
                     "Drag-and-drop rescheduling",
                     "Multiple service types per appointment",
                     "Add-ons, notes, and flags per visit",
                     "Color-coded appointment statuses",
                   ].map((item) => (
                     <li key={item} className="flex items-start gap-2.5 text-sm text-[var(--text-secondary)]">
-                      <Check /> <span><Hl>{item}</Hl></span>
+                      <Check /> {item}
                     </li>
                   ))}
                 </ul>
@@ -98,10 +96,10 @@ export default function FeaturesPage() {
                   "Behavioral flags and care notes",
                   "Multiple pets per client",
                   "Active and inactive status tracking",
-                  changed("Import from MoeGo or Groomer.io"),
+                  "Import from MoeGo or Groomer.io",
                 ].map((item) => (
                   <li key={item} className="flex items-start gap-2.5 text-sm text-[var(--text-secondary)]">
-                      <Check /> <span><Hl>{item}</Hl></span>
+                      <Check /> {item}
                   </li>
                 ))}
               </ul>
@@ -134,7 +132,7 @@ export default function FeaturesPage() {
                     "Mileage tracking per vehicle for tax reporting",
                   ].map((item) => (
                     <li key={item} className="flex items-start gap-2.5 text-sm text-[var(--text-secondary)]">
-                      <Check /> <span><Hl>{item}</Hl></span>
+                      <Check /> {item}
                     </li>
                   ))}
                 </ul>
@@ -180,7 +178,7 @@ export default function FeaturesPage() {
                   "400–1500+ SMS credits per month depending on plan",
                 ].map((item) => (
                   <li key={item} className="flex items-start gap-2.5 text-sm text-[var(--text-secondary)]">
-                      <Check /> <span><Hl>{item}</Hl></span>
+                      <Check /> {item}
                   </li>
                 ))}
               </ul>
@@ -202,21 +200,21 @@ export default function FeaturesPage() {
                 <p className="mt-4 text-[var(--text-secondary)] leading-7">
                   Know exactly what you've earned, what's outstanding, and where your money is going.
                   Every plan can send secure Stripe payment links, track tips, and create invoices.{" "}
-                  <mark className="audit-change">Wagzly Pro adds expense tracking</mark> so your
+                  Wagzly Pro adds expense tracking so your
                   finances stay organized without needing a separate spreadsheet.
                 </p>
                 <ul className="mt-5 space-y-2.5">
                   {[
                     "Track collected payments per appointment",
-                    changed("Send payment links to clients (0.5% Wagzly fee on Basic, none on Pro; Stripe processing fees apply)"),
-                    changed("Save a card on file for a client (0.5% Wagzly fee on Basic, none on Pro; Stripe processing fees apply)"),
+                    "Send payment links to clients (0.5% Wagzly fee on Basic, none on Pro; Stripe processing fees apply)",
+                    "Save a card on file for a client (0.5% Wagzly fee on Basic, none on Pro; Stripe processing fees apply)",
                     "Tip tracking",
                     "Expense logging (Pro)",
-                    changed("Invoice & receipt PDFs"),
-                    changed("Business snapshot & revenue overview"),
+                    "Invoice & receipt PDFs",
+                    "Business snapshot & revenue overview",
                   ].map((item) => (
                     <li key={item} className="flex items-start gap-2.5 text-sm text-[var(--text-secondary)]">
-                      <Check /> <span><Hl>{item}</Hl></span>
+                      <Check /> {item}
                     </li>
                   ))}
                 </ul>
@@ -257,13 +255,13 @@ export default function FeaturesPage() {
               <ul className="mt-5 space-y-2.5">
                 {[
                   "Import clients & pets from MoeGo",
-                  changed("Import clients & pets from Groomer.io"),
+                  "Import clients & pets from Groomer.io",
                   "Duplicate detection — no double entries",
                   "Active and inactive clients both imported",
                   "Step-by-step guided import process",
                 ].map((item) => (
                   <li key={item} className="flex items-start gap-2.5 text-sm text-[var(--text-secondary)]">
-                      <Check /> <span><Hl>{item}</Hl></span>
+                      <Check /> {item}
                   </li>
                 ))}
               </ul>
@@ -285,13 +283,7 @@ export default function FeaturesPage() {
               <h2 className="mt-5 text-2xl font-bold text-[var(--text-primary)] lg:text-3xl">Role-Based Access</h2>
               <p className="mx-auto mt-4 max-w-2xl text-[var(--text-secondary)] leading-7">
                 Wagzly has two roles — business owner and groomer.{" "}
-                <mark className="audit-change">
-                  Groomer logins are included with Pro and during your free trial.
-                  By default a groomer sees only their own schedule, routes, and
-                  appointments, with no access to finances, client records, other
-                  groomers, or business settings. You can choose to let each groomer
-                  view clients, message clients, or book their own appointments.
-                </mark>
+                Groomer logins are included with Pro and during your free trial. By default a groomer sees only their own schedule, routes, and appointments, with no access to finances, client records, other groomers, or business settings. You can choose to let each groomer view clients, message clients, or book their own appointments.
               </p>
             </div>
 
@@ -308,7 +300,7 @@ export default function FeaturesPage() {
                     "Business settings and online booking",
                   ].map((item) => (
                     <li key={item} className="flex items-start gap-2.5 text-sm text-[var(--text-secondary)]">
-                      <Check /> <span><Hl>{item}</Hl></span>
+                      <Check /> {item}
                     </li>
                   ))}
                 </ul>
@@ -317,12 +309,12 @@ export default function FeaturesPage() {
                 <h3 className="flex items-center gap-3 text-lg font-bold text-[var(--text-primary)]"><span className="icon-tile !h-10 !w-10"><ScissorsIcon /></span>Groomer</h3>
                 <ul className="mt-4 space-y-2.5">
                   {[
-                    changed("View their own day, and pick upcoming days from a week strip or calendar"),
+                    "View their own day, and pick upcoming days from a week strip or calendar",
                     "Access route maps and turn-by-turn navigation",
                     "Clock in and out of appointments",
                   ].map((item) => (
                     <li key={item} className="flex items-start gap-2.5 text-sm text-[var(--text-secondary)]">
-                      <Check /> <span><Hl>{item}</Hl></span>
+                      <Check /> {item}
                     </li>
                   ))}
                 </ul>

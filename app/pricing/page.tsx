@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Check, PlanCell } from "../../components/Icons";
-import { changed } from "../../lib/audit-changes";
-import Hl from "../../components/Hl";
 
 export const metadata: Metadata = {
   title: "Pricing | Mobile Grooming Software Plans",
@@ -17,21 +15,21 @@ const basicFeatures = [
   "Mileage tracking for tax reporting",
   "Automated appointment reminders",
   "400 SMS / month",
-  changed("1 business owner login (groomer logins are on Pro)"),
+  "1 business owner login (groomer logins are on Pro)",
   "1 van",
-  changed("Payment links (0.5% Wagzly fee per payment)"),
-  changed("Card on file (0.5% Wagzly fee per charge)"),
-  changed("Invoices & receipts"),
-  changed("Tip tracking & business snapshot"),
+  "Payment links (0.5% Wagzly fee per payment)",
+  "Card on file (0.5% Wagzly fee per charge)",
+  "Invoices & receipts",
+  "Tip tracking & business snapshot",
 ];
 
 const proFeatures = [
   "Everything in Basic",
   "1,500 SMS / month",
-  changed("Groomer logins for unlimited staff, plus unlimited vans"),
-  changed("Payment links with no Wagzly fee"),
-  changed("Card on file with no Wagzly fee"),
-  changed("Expense tracking"),
+  "Groomer logins for unlimited staff, plus unlimited vans",
+  "Payment links with no Wagzly fee",
+  "Card on file with no Wagzly fee",
+  "Expense tracking",
   "SMS credit pack add-ons",
 ];
 
@@ -42,15 +40,15 @@ const comparisonRows: [string, boolean | string, boolean | string][] = [
   ["Services, add-ons, notes & flags", true, true],
   ["Appointment reminders", true, true],
   ["Mileage tracking", true, true],
-  [changed("Logins"), changed("1 owner"), changed("Owner + unlimited groomers")],
+  ["Logins", "1 owner", "Owner + unlimited groomers"],
   ["Vehicles / vans", "1", "Unlimited"],
   ["SMS credits", "400/mo", "1,500/mo"],
-  ["Payment links", changed("0.5% Wagzly fee"), changed("No Wagzly fee")],
-  ["Card on file", changed("0.5% Wagzly fee"), changed("No Wagzly fee")],
-  [changed("Invoicing"), true, true],
+  ["Payment links", "0.5% Wagzly fee", "No Wagzly fee"],
+  ["Card on file", "0.5% Wagzly fee", "No Wagzly fee"],
+  ["Invoicing", true, true],
   ["Expenses / finance tools", false, true],
   ["Message pack add-ons", false, true],
-  [changed("Data import (MoeGo & Groomer.io)"), true, true],
+  ["Data import (MoeGo & Groomer.io)", true, true],
 ];
 
 export default function PricingPage() {
@@ -67,10 +65,7 @@ export default function PricingPage() {
         </h1>
         <p className="mx-auto mt-6 max-w-2xl text-lg leading-8 text-[var(--text-secondary)]">
           Every Wagzly plan includes the full scheduling system.{" "}
-          <mark className="audit-change">
-            Basic gives the business owner the essentials, while Pro adds groomer
-            logins and the tools you need to scale.
-          </mark>
+          Basic gives the business owner the essentials, while Pro adds groomer logins and the tools you need to scale.
           Both plans include a 14-day free trial, and you won&apos;t be charged until it ends.
         </p>
       </section>
@@ -82,7 +77,7 @@ export default function PricingPage() {
           {/* Basic */}
           <div className="soft-card p-8">
             <h2 className="text-2xl font-bold text-[var(--text-primary)]">Wagzly Basic</h2>
-            <p className="mt-1 text-sm text-[var(--text-secondary)]"><mark className="audit-change">For solo groomers</mark></p>
+            <p className="mt-1 text-sm text-[var(--text-secondary)]">For solo groomers</p>
             <p className="mt-5 text-4xl font-bold text-[var(--text-primary)]">$39.99<span className="text-lg font-medium text-[var(--text-secondary)]">/mo</span></p>
             <p className="mt-1 text-sm font-bold text-[var(--rose-primary)]">14-day free trial</p>
             <Link href="/create-account?plan=basic" className="secondary-button mt-6 block text-center">
@@ -92,7 +87,7 @@ export default function PricingPage() {
               {basicFeatures.map((f) => (
                 <li key={f} className="flex items-start gap-2.5 text-sm text-[var(--text-secondary)]">
                   <Check />
-                  <span><Hl>{f}</Hl></span>
+                  {f}
                 </li>
               ))}
             </ul>
@@ -118,7 +113,7 @@ export default function PricingPage() {
               {proFeatures.map((f) => (
                 <li key={f} className="flex items-start gap-2.5 text-sm text-[var(--text-secondary)]">
                   <Check />
-                  <span><Hl>{f}</Hl></span>
+                  {f}
                 </li>
               ))}
             </ul>
@@ -138,7 +133,7 @@ export default function PricingPage() {
             <tbody>
               {comparisonRows.map(([feature, basic, pro]) => (
                 <tr key={feature} className="border-t border-black/5">
-                  <td className="px-4 py-3 font-semibold text-[var(--text-primary)]"><Hl>{feature}</Hl></td>
+                  <td className="px-4 py-3 font-semibold text-[var(--text-primary)]">{feature}</td>
                   <td className="px-4 py-3 text-center font-semibold text-[var(--text-secondary)]"><PlanCell value={basic} /></td>
                   <td className="px-4 py-3 text-center font-semibold text-[var(--text-secondary)]"><PlanCell value={pro} /></td>
                 </tr>
@@ -170,7 +165,7 @@ export default function PricingPage() {
               },
               {
                 q: "What happens when my trial ends?",
-                a: changed("Your plan continues automatically and the card you added at signup is charged. To avoid being charged, cancel from your account page before your trial ends."),
+                a: "Your plan continues automatically and the card you added at signup is charged. To avoid being charged, cancel from your account page before your trial ends.",
               },
               {
                 q: "Can I cancel anytime?",
@@ -182,12 +177,12 @@ export default function PricingPage() {
               },
               {
                 q: "I'm switching from MoeGo — can I bring my client data?",
-                a: changed("Yes. Wagzly includes a built-in import tool for MoeGo and Groomer.io client and pet data. Log in, go to your account, and use the Import tab to bring your clients over in minutes."),
+                a: "Yes. Wagzly includes a built-in import tool for MoeGo and Groomer.io client and pet data. Log in, go to your account, and use the Import tab to bring your clients over in minutes.",
               },
             ].map(({ q, a }) => (
               <div key={q} className="soft-card p-6">
                 <p className="font-bold text-[var(--text-primary)]">{q}</p>
-                <p className="mt-2 text-sm leading-7 text-[var(--text-secondary)]"><Hl>{a}</Hl></p>
+                <p className="mt-2 text-sm leading-7 text-[var(--text-secondary)]">{a}</p>
               </div>
             ))}
           </div>

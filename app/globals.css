@@ -701,14 +701,3 @@ h2 {
   color: var(--rose-primary);
   pointer-events: none;
 }
-
-/* Temporary: highlights copy corrected in the app/website audit.
-   Delete this rule to remove the yellow highlight. */
-.audit-change {
-  background: #fff176;
-  color: var(--text-primary);
-  border-radius: 4px;
-  padding: 0 0.15em;
-  box-decoration-break: clone;
-  -webkit-box-decoration-break: clone;
-}

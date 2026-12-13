@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { faqs } from "../lib/faq-data";
-import Hl from "./Hl";
 
 export default function FaqAccordion() {
   const [openIndex, setOpenIndex] = useState<number | null>(0);
@@ -47,7 +46,7 @@ export default function FaqAccordion() {
             >
               <div className="overflow-hidden">
                 <p className="px-5 pb-4 text-sm leading-6 text-[var(--text-secondary)]">
-                  <Hl>{item.a}</Hl>
+                  {item.a}
                 </p>
               </div>
             </div>
