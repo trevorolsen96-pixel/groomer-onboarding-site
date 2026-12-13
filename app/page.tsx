@@ -141,7 +141,7 @@ export default function HomePage() {
         </Reveal>
 
         <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {bentoFeatures.map(({ title, desc, icon, span, preview }, i) => (
+          {bentoFeatures.map(({ title, desc, icon, span }, i) => (
             <Reveal
               key={title}
               delay={i * 80}
@@ -150,7 +150,6 @@ export default function HomePage() {
               <span className="icon-tile">{icon}</span>
               <h3 className="mt-5 text-lg font-bold text-[var(--text-primary)]">{title}</h3>
               <p className="mt-2 max-w-md text-sm leading-6 text-[var(--text-secondary)]">{desc}</p>
-              {preview}
             </Reveal>
           ))}
         </div>
@@ -569,38 +568,17 @@ const bentoFeatures: {
   desc: string;
   icon: React.ReactNode;
   span?: string;
-  preview?: React.ReactNode;
 }[] = [
   {
     title: "Effortless Scheduling",
     desc: "Drag-and-drop day, week, and list views with conflict checks built in, so you can see your whole team's day at a glance.",
     span: "sm:col-span-2 lg:col-span-2",
     icon: <CalendarIcon />,
-    preview: (
-      <div className="mt-6 space-y-2">
-        <div className="preview-row">
-          <span className="preview-label">9:00</span>
-          <span className="preview-value">Bella · Full Groom · Confirmed</span>
-        </div>
-        <div className="preview-row">
-          <span className="preview-label">11:30</span>
-          <span className="preview-value">Max · Bath &amp; Brush · Checked in</span>
-        </div>
-      </div>
-    ),
   },
   {
     title: "Automated Reminders",
     desc: "Text and push reminders go out on their own, and clients confirm with a reply. Opt-outs are handled for you.",
     icon: <ChatIcon />,
-    preview: (
-      <div className="mt-6 flex items-center gap-2.5 rounded-2xl border border-[var(--divider-soft)] bg-white px-4 py-3">
-        <span className="float-dot" />
-        <span className="text-sm font-semibold text-[var(--text-primary)]">
-          Reminder confirmed
-        </span>
-      </div>
-    ),
   },
   {
     title: "Client & Pet Management",
