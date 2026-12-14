@@ -67,6 +67,20 @@ function getPlanFromSubscription(subscription: Stripe.Subscription): string | nu
   return null;
 }
 
+// How long a Stripe-billed business keeps using the app after a payment
+// fails. The app locks once this passes; paying restores access.
+const PAYMENT_GRACE_DAYS = 3;
+
+function graceUntilFromNow() {
+  const graceUntil = new Date();
+  graceUntil.setDate(graceUntil.getDate() + PAYMENT_GRACE_DAYS);
+  return graceUntil.toISOString();
+}
+
+function isPastDueStatus(status: Stripe.Subscription.Status) {
+  return status === "past_due" || status === "unpaid";
+}
+
 function buildSubscriptionUpdateData(subscription: Stripe.Subscription) {
   const sub = subscription as StripeSubscriptionWithPeriods;
   const { currentPeriodStart, currentPeriodEnd } = getCurrentPeriod(sub);
@@ -83,7 +97,12 @@ function buildSubscriptionUpdateData(subscription: Stripe.Subscription) {
     current_period_ends_at: toIsoFromUnix(currentPeriodEnd),
     cancel_at_period_end: sub.cancel_at_period_end,
     canceled_at: toIsoFromUnix(sub.canceled_at),
-    app_access_grace_until: null,
+    // While past due, leave the grace date alone: invoice.payment_failed
+    // sets it, and Stripe sends this subscription update alongside it --
+    // clearing it here is what left past-due accounts with no deadline.
+    // syncSubscription fills one in if the failed-payment event never set
+    // it. Any other status means there's no grace period to keep.
+    ...(isPastDueStatus(sub.status) ? {} : { app_access_grace_until: null }),
     payment_provider: "stripe",
     payment_customer_id: customerId,
     payment_subscription_id: sub.id,
@@ -120,19 +139,49 @@ async function syncSubscription(
     sms_credit_packs: getCreditPackCount(subscription),
   };
 
-  if (options?.businessId) {
+  const updatedIds = await updateMatchingBusinesses(
+    updateData,
+    sub.id,
+    customerId,
+    options?.businessId
+  );
+
+  // Past due but no deadline yet (e.g. the failed-payment event was missed
+  // or arrived out of order): start the grace period now. Never moves an
+  // existing deadline later.
+  if (isPastDueStatus(sub.status) && updatedIds.length > 0) {
     await supabaseAdmin
       .from("businesses")
-      .update(updateData)
-      .eq("id", options.businessId);
+      .update({ app_access_grace_until: graceUntilFromNow() })
+      .in("id", updatedIds)
+      .is("app_access_grace_until", null);
+  }
+}
 
-    return;
+// Applies [updateData] to the business this subscription belongs to --
+// by explicit id, else by subscription id, else by customer id -- and
+// returns the ids it updated.
+async function updateMatchingBusinesses(
+  updateData: Record<string, unknown>,
+  subscriptionId: string,
+  customerId: string,
+  businessId?: string | null
+): Promise<string[]> {
+  if (businessId) {
+    const byId = await supabaseAdmin
+      .from("businesses")
+      .update(updateData)
+      .eq("id", businessId)
+      .select("id");
+
+    if (byId.error) throw byId.error;
+    return (byId.data ?? []).map((row) => row.id as string);
   }
 
   const bySubscription = await supabaseAdmin
     .from("businesses")
     .update(updateData)
-    .eq("payment_subscription_id", sub.id)
+    .eq("payment_subscription_id", subscriptionId)
     .select("id");
 
   if (bySubscription.error) {
@@ -140,13 +189,17 @@ async function syncSubscription(
   }
 
   if ((bySubscription.data ?? []).length > 0) {
-    return;
+    return bySubscription.data.map((row) => row.id as string);
   }
 
-  await supabaseAdmin
+  const byCustomer = await supabaseAdmin
     .from("businesses")
     .update(updateData)
-    .eq("payment_customer_id", customerId);
+    .eq("payment_customer_id", customerId)
+    .select("id");
+
+  if (byCustomer.error) throw byCustomer.error;
+  return (byCustomer.data ?? []).map((row) => row.id as string);
 }
 
 async function handleNewSignup(
@@ -406,15 +459,27 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
   });
 }
 
-async function markPaymentSucceeded(invoice: Stripe.Invoice) {
-  const invoiceWithSubscription = invoice as Stripe.Invoice & {
-    subscription?: string | Stripe.Subscription | null;
-  };
+// Newer Stripe API versions moved an invoice's subscription from
+// `invoice.subscription` to `invoice.parent.subscription_details.subscription`.
+// Reading only the old spot returns nothing on those versions, which made
+// both payment handlers below silently skip every invoice.
+function getInvoiceSubscriptionId(invoice: Stripe.Invoice): string | null {
+  const fromParent = invoice.parent?.subscription_details?.subscription;
+  if (fromParent) {
+    return typeof fromParent === "string" ? fromParent : fromParent.id;
+  }
 
-  const subscriptionId =
-    typeof invoiceWithSubscription.subscription === "string"
-      ? invoiceWithSubscription.subscription
-      : invoiceWithSubscription.subscription?.id ?? null;
+  const legacy = (
+    invoice as Stripe.Invoice & {
+      subscription?: string | Stripe.Subscription | null;
+    }
+  ).subscription;
+  if (!legacy) return null;
+  return typeof legacy === "string" ? legacy : legacy.id;
+}
+
+async function markPaymentSucceeded(invoice: Stripe.Invoice) {
+  const subscriptionId = getInvoiceSubscriptionId(invoice);
 
   if (!subscriptionId) return;
 
@@ -434,30 +499,31 @@ async function markPaymentSucceeded(invoice: Stripe.Invoice) {
 }
 
 async function markPaymentFailed(invoice: Stripe.Invoice) {
-  const invoiceWithSubscription = invoice as Stripe.Invoice & {
-    subscription?: string | Stripe.Subscription | null;
-  };
-
-  const subscriptionId =
-    typeof invoiceWithSubscription.subscription === "string"
-      ? invoiceWithSubscription.subscription
-      : invoiceWithSubscription.subscription?.id ?? null;
+  const subscriptionId = getInvoiceSubscriptionId(invoice);
 
   if (!subscriptionId) return;
-
-  const graceUntil = new Date();
-  graceUntil.setDate(graceUntil.getDate() + 3);
 
   const { data: updatedBusinesses } = await supabaseAdmin
     .from("businesses")
     .update({
       subscription_status: "past_due",
       app_access_status: "past_due",
-      app_access_grace_until: graceUntil.toISOString(),
       last_payment_status: "failed",
     })
     .eq("payment_subscription_id", subscriptionId)
     .select("id");
+
+  // Start the grace period on the first failure only. Stripe retries a
+  // failed invoice several times, and each retry fires this event again --
+  // resetting the deadline every time would push it back indefinitely.
+  const failedIds = (updatedBusinesses ?? []).map((row) => row.id as string);
+  if (failedIds.length > 0) {
+    await supabaseAdmin
+      .from("businesses")
+      .update({ app_access_grace_until: graceUntilFromNow() })
+      .in("id", failedIds)
+      .is("app_access_grace_until", null);
+  }
 
   const businessId = updatedBusinesses?.[0]?.id;
   if (businessId) {
