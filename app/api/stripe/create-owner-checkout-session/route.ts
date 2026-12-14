@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { stripe } from "../../../../lib/stripe";
 import { supabaseAdmin } from "../../../../lib/supabase-admin";
+import { verifyTurnstileToken } from "../../../../lib/turnstile";
 
 function cleanText(value: unknown) {
   return typeof value === "string" ? value.trim() : "";
@@ -20,6 +21,24 @@ export async function POST(request: Request) {
     const phone = cleanText(body.phone);
     const email = cleanText(body.email).toLowerCase();
     const acceptedTerms = body.acceptedTerms === true;
+    const turnstileToken = cleanText(body.turnstileToken);
+
+    // Bots were filling this form to reach Stripe checkout (likely testing
+    // stolen cards). Check the human-verification token before anything
+    // else, so a failed check never creates a signup row or a checkout.
+    const forwardedFor = request.headers.get("x-forwarded-for");
+    const remoteIp = forwardedFor?.split(",")[0]?.trim() || null;
+    const isHuman = await verifyTurnstileToken(turnstileToken, remoteIp);
+
+    if (!isHuman) {
+      return NextResponse.json(
+        {
+          error:
+            "We couldn't confirm you're not a bot. Please refresh the page and try again.",
+        },
+        { status: 400 }
+      );
+    }
 
     if (!fullName) {
       return NextResponse.json(
@@ -33,6 +52,27 @@ export async function POST(request: Request) {
         { error: "Enter your business name." },
         { status: 400 }
       );
+    }
+
+    // The bot signups used a long number as the business name.
+    if (/^[\d\s()+.-]{7,}$/.test(businessName)) {
+      return NextResponse.json(
+        { error: "Enter your business name, not a number." },
+        { status: 400 }
+      );
+    }
+
+    // Phone is optional, but if given it has to look like one -- the bot
+    // signups put strings of random letters here.
+    if (phone) {
+      const digitCount = phone.replace(/\D/g, "").length;
+      const onlyPhoneCharacters = /^[\d\s()+.-]+$/.test(phone);
+      if (!onlyPhoneCharacters || digitCount < 10 || digitCount > 15) {
+        return NextResponse.json(
+          { error: "Enter a valid phone number." },
+          { status: 400 }
+        );
+      }
     }
 
     if (!email || !email.includes("@")) {

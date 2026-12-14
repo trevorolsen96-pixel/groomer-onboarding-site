@@ -2,7 +2,12 @@
 
 import Link from "next/link";
 import { PlanCell } from "../../components/Icons";
-import { FormEvent, useState } from "react";
+import { FormEvent, useRef, useState } from "react";
+import TurnstileWidget, { TurnstileHandle } from "../../components/TurnstileWidget";
+
+// Unset until the Cloudflare keys are added in Vercel -- the form then
+// works as before, without the human check.
+const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? "";
 
 type WagzlyPlan = "basic" | "pro";
 
@@ -36,8 +41,16 @@ export default function CreateAccountPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const turnstileRef = useRef<TurnstileHandle>(null);
+
   async function handleCreateAccount(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+
+    if (turnstileSiteKey && !turnstileToken) {
+      setError("One moment -- we're still checking that you're not a bot.");
+      return;
+    }
 
     setSaving(true);
     setError("");
@@ -54,6 +67,7 @@ export default function CreateAccountPage() {
         phone,
         email,
         acceptedTerms,
+        turnstileToken,
       }),
     });
 
@@ -62,6 +76,8 @@ export default function CreateAccountPage() {
     if (!response.ok) {
       setSaving(false);
       setError(result.error ?? "Unable to start checkout.");
+      // The token was used up by that attempt; get a fresh one.
+      turnstileRef.current?.reset();
       return;
     }
 
@@ -282,6 +298,14 @@ export default function CreateAccountPage() {
                 .
               </span>
             </label>
+
+            {turnstileSiteKey ? (
+              <TurnstileWidget
+                ref={turnstileRef}
+                siteKey={turnstileSiteKey}
+                onToken={setTurnstileToken}
+              />
+            ) : null}
 
             {error ? (
               <p className="rounded-2xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">
