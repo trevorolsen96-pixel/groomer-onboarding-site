@@ -11,6 +11,10 @@
     {
       "path": "/api/telnyx/retry-campaign-assignment",
       "schedule": "*/5 * * * *"
+    },
+    {
+      "path": "/api/pet-birthdays/notify",
+      "schedule": "0 * * * *"
     }
   ]
 }
