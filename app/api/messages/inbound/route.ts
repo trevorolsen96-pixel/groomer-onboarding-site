@@ -6,6 +6,7 @@ import {
   sendPushToBusinessAsync,
   sendPushToProfilesAsync,
 } from "../../../../lib/push-notification";
+import { readReplyIntent, type ReplyIntent } from "../../../../lib/reply-intent";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -173,26 +174,29 @@ async function resolveAppointmentPushProfileIds({
   return profileIds;
 }
 
+type ConfirmationResult = {
+  kind: "confirm" | "cancel";
+  appointmentId: string;
+  profileIds: string[];
+};
+
+// Confirms or cancels the client's next pending appointment when their
+// reply says so (see lib/reply-intent.ts). Sends no push itself: the
+// caller sends exactly one alert per inbound text, so a "YES" doesn't
+// also buzz as a new message.
 async function updateLatestAppointmentConfirmation({
   businessId,
   customerId,
-  customerName,
+  intent,
   body,
 }: {
   businessId: string;
   customerId: string;
-  customerName: string;
+  intent: ReplyIntent;
   body: string;
-}) {
-  const clean = body.trim().toLowerCase();
-
-  const yesValues = new Set(["yes", "y", "confirm", "confirmed"]);
-  const noValues  = new Set(["no", "n", "cancel", "reschedule"]);
-
-  const isYes = yesValues.has(clean);
-  const isNo  = noValues.has(clean);
-
-  if (!isYes && !isNo) return;
+}): Promise<ConfirmationResult | null> {
+  if (!intent.kind) return null;
+  const isYes = intent.kind === "confirm";
 
   const now = new Date().toISOString();
 
@@ -207,7 +211,7 @@ async function updateLatestAppointmentConfirmation({
     .limit(1);
 
   const appointment = appointments?.[0];
-  if (!appointment?.id) return;
+  if (!appointment?.id) return null;
 
   const appointmentPushProfileIds = await resolveAppointmentPushProfileIds({
     businessId,
@@ -235,30 +239,6 @@ async function updateLatestAppointmentConfirmation({
       created_at: now,
     });
 
-    if (appointmentPushProfileIds.length) {
-      await sendPushToProfilesAsync({
-        businessId,
-        profileIds: appointmentPushProfileIds,
-        title: "Appointment Confirmed",
-        body: `${customerName} confirmed their appointment.`,
-        data: {
-          type: "appointment_confirmed",
-          route: "schedule",
-          appointmentId: appointment.id,
-        },
-      });
-    } else {
-      await sendPushToBusinessAsync({
-        businessId,
-        title: "Appointment Confirmed",
-        body: `${customerName} confirmed their appointment.`,
-        data: {
-          type: "appointment_confirmed",
-          route: "schedule",
-          appointmentId: appointment.id,
-        },
-      });
-    }
   } else {
     // Client cancelled — cancel the appointment and remove pending reminders
     await supabaseAdmin
@@ -289,31 +269,39 @@ async function updateLatestAppointmentConfirmation({
       created_at: now,
     });
 
-    if (appointmentPushProfileIds.length) {
-      await sendPushToProfilesAsync({
-        businessId,
-        profileIds: appointmentPushProfileIds,
-        title: "Appointment Cancelled",
-        body: `${customerName} cancelled their appointment.`,
-        data: {
-          type: "appointment_cancelled",
-          route: "schedule",
-          appointmentId: appointment.id,
-        },
-      });
-    } else {
-      await sendPushToBusinessAsync({
-        businessId,
-        title: "Appointment Cancelled",
-        body: `${customerName} cancelled their appointment.`,
-        data: {
-          type: "appointment_cancelled",
-          route: "schedule",
-          appointmentId: appointment.id,
-        },
-      });
-    }
   }
+
+  return {
+    kind: intent.kind,
+    appointmentId: appointment.id as string,
+    profileIds: appointmentPushProfileIds,
+  };
+}
+
+// Pushes to the given profiles, or the whole business when none resolved
+// (the same fallback every inbound push here has always used).
+async function pushTo({
+  businessId,
+  profileIds,
+  title,
+  body,
+  data,
+}: {
+  businessId: string;
+  profileIds: string[];
+  title: string;
+  body: string;
+  data: Record<string, string>;
+}) {
+  if (profileIds.length) {
+    await sendPushToProfilesAsync({ businessId, profileIds, title, body, data });
+  } else {
+    await sendPushToBusinessAsync({ businessId, title, body, data });
+  }
+}
+
+function shorten(text: string, max = 120) {
+  return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
 }
 
 export async function GET() {
@@ -548,14 +536,18 @@ export async function POST(request: Request) {
     const conversationImageUrl =
       customer && !isFromSecondary ? customer.image_url : null;
 
-    if (customerId) {
-      await updateLatestAppointmentConfirmation({
-        businessId,
-        customerId,
-        customerName: conversationName,
-        body,
-      });
-    }
+    const replyIntent = readReplyIntent(body);
+    const confirmation = customerId
+      ? await updateLatestAppointmentConfirmation({
+          businessId,
+          customerId,
+          intent: replyIntent,
+          body,
+        })
+      : null;
+    // A bare "YES"/"NO" that confirmed or cancelled something is fully
+    // handled: it's kept in the thread but doesn't count as unread.
+    const replyFullyHandled = confirmation != null && replyIntent.onlyThat;
 
     // message_conversations' uniqueness guarantee (business_id,
     // customer_id, contact_type) only applies to real customers --
@@ -591,7 +583,7 @@ export async function POST(request: Request) {
             customer_image_url: conversationImageUrl,
             last_message_body: body,
             last_message_at: now,
-            unread_count: 1,
+            unread_count: replyFullyHandled ? 0 : 1,
             created_at: now,
           })
           .select("id")
@@ -642,7 +634,8 @@ export async function POST(request: Request) {
       .update({
         last_message_body: displayBody,
         last_message_at: now,
-        unread_count: (existingConversation?.unread_count ?? 0) + 1,
+        unread_count:
+          (existingConversation?.unread_count ?? 0) + (replyFullyHandled ? 0 : 1),
         is_closed: false,
       })
       .eq("id", conversationId);
@@ -658,39 +651,57 @@ export async function POST(request: Request) {
       created_at: now,
     });
 
-    if (conversationId) {
+    // Exactly one alert per inbound text.
+    if (confirmation) {
+      const confirmed = confirmation.kind === "confirm";
+      const title = confirmed ? "Appointment Confirmed" : "Appointment Cancelled";
+      if (replyFullyHandled) {
+        await pushTo({
+          businessId,
+          profileIds: confirmation.profileIds,
+          title,
+          body: `${conversationName} ${confirmed ? "confirmed" : "cancelled"} their appointment.`,
+          data: {
+            type: confirmed ? "appointment_confirmed" : "appointment_cancelled",
+            route: "schedule",
+            appointmentId: confirmation.appointmentId,
+          },
+        });
+      } else {
+        // They said more than yes ("Yes, gate code is 4412"): show their
+        // words, and open the conversation when tapped.
+        await pushTo({
+          businessId,
+          profileIds: confirmation.profileIds,
+          title,
+          body: `${conversationName} confirmed: "${shorten(displayBody)}"`,
+          data: {
+            type: "message",
+            route: "messages",
+            conversationId,
+            appointmentId: confirmation.appointmentId,
+          },
+        });
+      }
+    } else if (conversationId) {
+      // No customer resolved (unrecognized number) or no admins/workers
+      // found falls back to the whole business inside pushTo.
       const pushProfileIds = await resolveMessagePushProfileIds({
         businessId,
         customerId,
       });
 
-      if (pushProfileIds.length) {
-        await sendPushToProfilesAsync({
-          businessId,
-          profileIds: pushProfileIds,
-          title: `New message from ${conversationName}`,
-          body: displayBody,
-          data: {
-            type: "message",
-            route: "messages",
-            conversationId,
-          },
-        });
-      } else {
-        // No customer resolved (unrecognized number) or no admins/workers
-        // found -- fall back to the original whole-business broadcast
-        // rather than silently sending nothing.
-        await sendPushToBusinessAsync({
-          businessId,
-          title: `New message from ${conversationName}`,
-          body: displayBody,
-          data: {
-            type: "message",
-            route: "messages",
-            conversationId,
-          },
-        });
-      }
+      await pushTo({
+        businessId,
+        profileIds: pushProfileIds,
+        title: `New message from ${conversationName}`,
+        body: displayBody,
+        data: {
+          type: "message",
+          route: "messages",
+          conversationId,
+        },
+      });
     }
 
     return NextResponse.json({ ok: true });
