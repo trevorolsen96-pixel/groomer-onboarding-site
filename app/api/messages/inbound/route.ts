@@ -502,7 +502,36 @@ export async function POST(request: Request) {
       let best = candidates[0];
       let bestTimestamp = -Infinity;
 
-      for (const candidate of candidates) {
+      // A YES/NO while one of them has a waitlist offer waiting is almost
+      // certainly the answer to that offer, so that client wins outright.
+      const earlyIntent = readReplyIntent(body);
+      const looksLikeAnswer =
+        earlyIntent.kind === "confirm" ||
+        earlyIntent.kind === "cancel" ||
+        /^\s*(pass|no thanks?|nope)\b/i.test(body);
+      let offerWinner: (typeof candidates)[number] | null = null;
+      if (looksLikeAnswer) {
+        const { data: openOffers } = await supabaseAdmin
+          .from("waitlist_offers")
+          .select("customer_id, sent_at")
+          .eq("business_id", businessId)
+          .eq("status", "pending")
+          .in(
+            "customer_id",
+            candidates.map((c) => c.item.id)
+          )
+          .order("sent_at", { ascending: false })
+          .limit(1);
+        const offerCustomerId = openOffers?.[0]?.customer_id as string | undefined;
+        offerWinner =
+          candidates.find(
+            (c) => c.item.id === offerCustomerId && c.contactType === "primary"
+          ) ??
+          candidates.find((c) => c.item.id === offerCustomerId) ??
+          null;
+      }
+
+      for (const candidate of offerWinner ? [] : candidates) {
         const conversation = (conversations ?? []).find(
           (c) =>
             c.customer_id === candidate.item.id &&
@@ -518,6 +547,7 @@ export async function POST(request: Request) {
         }
       }
 
+      if (offerWinner) best = offerWinner;
       customer = best.item;
       contactType = best.contactType;
     }
