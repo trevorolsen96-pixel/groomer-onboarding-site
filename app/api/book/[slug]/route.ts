@@ -30,7 +30,16 @@ export async function GET(
     .eq("category", "service")
     .order("sort_order");
 
+  // Asked for separately so this page keeps working even before the
+  // waitlist columns exist in the database.
+  const { data: waitlist } = await supabaseAdmin
+    .from("business_settings")
+    .select("waitlist_enabled, waitlist_online_join")
+    .eq("business_id", settings.business_id)
+    .maybeSingle();
+
   return NextResponse.json({
+    waitlistEnabled: waitlist?.waitlist_enabled === true && waitlist?.waitlist_online_join === true,
     businessId: settings.business_id,
     businessName: settings.business_name,
     logoUrl: settings.logo_url,

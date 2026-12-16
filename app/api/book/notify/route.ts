@@ -147,6 +147,10 @@ export async function POST(req: NextRequest) {
     text = normalizeSmsText(
       `Hi ${firstName}! Your grooming appt with ${businessName} is confirmed for ${dateStr}${timeStr}. See you then!`
     );
+  } else if (status === "waitlisted") {
+    text = normalizeSmsText(
+      `Hi ${firstName}, ${businessName} can't fit you in on ${dateStr}, so we've added you to our waitlist. We'll text you as soon as a spot opens up.`
+    );
   } else {
     text = normalizeSmsText(
       `Hi ${firstName}, ${businessName} can't confirm your grooming request for ${dateStr}. Please reach out to reschedule.`

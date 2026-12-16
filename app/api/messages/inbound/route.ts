@@ -7,6 +7,11 @@ import {
   sendPushToProfilesAsync,
 } from "../../../../lib/push-notification";
 import { readReplyIntent, type ReplyIntent } from "../../../../lib/reply-intent";
+import {
+  handleWaitlistReply,
+  pushWaitlistUpdate,
+  sendClientText,
+} from "../../../../lib/waitlist";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -537,7 +542,23 @@ export async function POST(request: Request) {
       customer && !isFromSecondary ? customer.image_url : null;
 
     const replyIntent = readReplyIntent(body);
-    const confirmation = customerId
+    // A YES/NO answering a waitlist offer is handled first, and never
+    // reaches the appointment confirm/cancel below -- so a NO to an
+    // offer can't cancel the client's real appointment.
+    let waitlistReply: Awaited<ReturnType<typeof handleWaitlistReply>> = null;
+    if (customerId) {
+      try {
+        waitlistReply = await handleWaitlistReply({
+          businessId,
+          customerId,
+          body,
+          intent: replyIntent,
+        });
+      } catch (waitlistError) {
+        console.error("Waitlist reply handling failed:", waitlistError);
+      }
+    }
+    const confirmation = customerId && !waitlistReply
       ? await updateLatestAppointmentConfirmation({
           businessId,
           customerId,
@@ -547,7 +568,9 @@ export async function POST(request: Request) {
       : null;
     // A bare "YES"/"NO" that confirmed or cancelled something is fully
     // handled: it's kept in the thread but doesn't count as unread.
-    const replyFullyHandled = confirmation != null && replyIntent.onlyThat;
+    const replyFullyHandled =
+      (confirmation != null && replyIntent.onlyThat) ||
+      (waitlistReply != null && waitlistReply.onlyThat);
 
     // message_conversations' uniqueness guarantee (business_id,
     // customer_id, contact_type) only applies to real customers --
@@ -651,8 +674,44 @@ export async function POST(request: Request) {
       created_at: now,
     });
 
+    // Answer the waitlist reply now that their message is in the thread,
+    // so the conversation reads in order.
+    if (waitlistReply?.replyText) {
+      try {
+        await sendClientText({
+          businessId,
+          customer: waitlistReply.customer,
+          body: waitlistReply.replyText,
+          eventType: "waitlist_reply",
+          appointmentId: waitlistReply.appointmentId,
+          settings: waitlistReply.settings,
+        });
+      } catch (replyError) {
+        console.error("Waitlist reply text failed:", replyError);
+      }
+    }
+
     // Exactly one alert per inbound text.
-    if (confirmation) {
+    if (waitlistReply) {
+      if (replyFullyHandled) {
+        await pushWaitlistUpdate({
+          businessId,
+          workerId: waitlistReply.push.workerId,
+          title: waitlistReply.push.title,
+          body: waitlistReply.push.body,
+          data: waitlistReply.push.data,
+        });
+      } else {
+        // They wrote more than YES/NO: show their words too.
+        await pushWaitlistUpdate({
+          businessId,
+          workerId: waitlistReply.push.workerId,
+          title: waitlistReply.push.title,
+          body: `${waitlistReply.push.body} They wrote: "${shorten(displayBody)}"`,
+          data: { ...waitlistReply.push.data, route: "messages", type: "message", conversationId },
+        });
+      }
+    } else if (confirmation) {
       const confirmed = confirmation.kind === "confirm";
       const title = confirmed ? "Appointment Confirmed" : "Appointment Cancelled";
       if (replyFullyHandled) {

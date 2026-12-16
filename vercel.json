@@ -15,6 +15,10 @@
     {
       "path": "/api/pet-birthdays/notify",
       "schedule": "*/15 * * * *"
+    },
+    {
+      "path": "/api/waitlist/process",
+      "schedule": "*/5 * * * *"
     }
   ]
 }

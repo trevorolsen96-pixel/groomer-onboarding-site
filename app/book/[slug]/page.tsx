@@ -31,7 +31,11 @@ type GroomerProfile = {
   address: string | null;
   accentColor: string | null;
   services: Service[];
+  waitlistEnabled?: boolean;
 };
+
+type WaitlistDateMode = "asap" | "days_of_week" | "date_range";
+type WaitlistTimeWindow = "any" | "morning" | "afternoon";
 
 type BusinessHour = {
   dayOfWeek: number; // 1=Mon...7=Sun
@@ -89,6 +93,16 @@ export default function GroomerBookingPage({
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
   const [availability, setAvailability] = useState<Availability | null>(null);
+
+  // Waitlist sign-up (shown instead of the date/time picker).
+  const [mode, setMode] = useState<"request" | "waitlist">("request");
+  const [wlDateMode, setWlDateMode] = useState<WaitlistDateMode>("asap");
+  const [wlDays, setWlDays] = useState<number[]>([]);
+  const [wlEarliest, setWlEarliest] = useState("");
+  const [wlLatest, setWlLatest] = useState("");
+  const [wlTimeWindow, setWlTimeWindow] = useState<WaitlistTimeWindow>("any");
+  const [wlNotes, setWlNotes] = useState("");
+  const [wlResult, setWlResult] = useState<{ movesEarlier: boolean; linkedAppointmentAt: string | null } | null>(null);
 
   useEffect(() => {
     params.then((p) => setSlug(p.slug));
@@ -185,9 +199,67 @@ export default function GroomerBookingPage({
     );
   }
 
+  async function handleJoinWaitlist() {
+    if (!groomer) return;
+    if (selectedPetIds.length === 0) {
+      setSubmitError("Please select your pet(s).");
+      return;
+    }
+    if (!selectedServiceId) {
+      setSubmitError("Please select a service.");
+      return;
+    }
+    if (wlDateMode === "days_of_week" && wlDays.length === 0) {
+      setSubmitError("Please pick at least one day of the week.");
+      return;
+    }
+    if (wlDateMode === "date_range" && (!wlEarliest || !wlLatest || wlLatest < wlEarliest)) {
+      setSubmitError("Please pick a valid date range.");
+      return;
+    }
+
+    setSubmitting(true);
+    setSubmitError("");
+
+    const res = await fetch("/api/book/waitlist", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        businessId: groomer.businessId,
+        customerId,
+        petIds: selectedPetIds,
+        serviceId: selectedServiceId,
+        otpId,
+        clientEmail: email,
+        dateMode: wlDateMode,
+        daysOfWeek: wlDays,
+        earliestDate: wlEarliest || null,
+        latestDate: wlLatest || null,
+        timeWindow: wlTimeWindow,
+        notes: wlNotes,
+      }),
+    });
+
+    setSubmitting(false);
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      setSubmitError(data.error ?? "Couldn't add you to the waitlist.");
+      return;
+    }
+    setWlResult({
+      movesEarlier: data.movesEarlier === true,
+      linkedAppointmentAt: data.linkedAppointmentAt ?? null,
+    });
+    setStep("done");
+  }
+
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     if (!groomer) return;
+    if (mode === "waitlist") {
+      await handleJoinWaitlist();
+      return;
+    }
 
     const petIds = selectedPetIds.length > 0
       ? selectedPetIds
@@ -557,27 +629,78 @@ export default function GroomerBookingPage({
               </div>
             </div>
 
-            {/* Date + time */}
-            <DateTimePicker
-              availability={availability}
-              slug={slug!}
-              selectedServiceId={selectedServiceId}
-              selectedDate={requestedDate}
-              selectedTime={requestedTime}
-              onDateChange={(d) => { setRequestedDate(d); setRequestedTime(""); }}
-              onTimeChange={setRequestedTime}
-            />
+            {/* Date + time, or waitlist preferences */}
+            {mode === "request" ? (
+              <DateTimePicker
+                availability={availability}
+                slug={slug!}
+                selectedServiceId={selectedServiceId}
+                selectedDate={requestedDate}
+                selectedTime={requestedTime}
+                onDateChange={(d) => { setRequestedDate(d); setRequestedTime(""); }}
+                onTimeChange={setRequestedTime}
+              />
+            ) : (
+              <WaitlistPreferences
+                dateMode={wlDateMode}
+                days={wlDays}
+                earliest={wlEarliest}
+                latest={wlLatest}
+                timeWindow={wlTimeWindow}
+                notes={wlNotes}
+                onDateMode={setWlDateMode}
+                onDays={setWlDays}
+                onEarliest={setWlEarliest}
+                onLatest={setWlLatest}
+                onTimeWindow={setWlTimeWindow}
+                onNotes={setWlNotes}
+              />
+            )}
+
+            {groomer.waitlistEnabled && customerId && existingPets.length > 0 ? (
+              mode === "request" ? (
+                <div className="rounded-2xl border border-[var(--divider-soft)] bg-[var(--soft-surface)] p-4">
+                  <p className="text-sm font-semibold text-[var(--text-primary)]">
+                    Can&apos;t find a time that works?
+                  </p>
+                  <p className="mt-1 text-sm text-[var(--text-secondary)]">
+                    Join the waitlist and we&apos;ll text you as soon as a spot opens up that fits you.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => { setMode("waitlist"); setSubmitError(""); }}
+                    className="mt-3 text-sm font-bold text-[var(--rose-primary)] hover:underline"
+                  >
+                    Join the waitlist instead
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => { setMode("request"); setSubmitError(""); }}
+                  className="w-full text-center text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                >
+                  Back to picking a time
+                </button>
+              )
+            ) : null}
 
             {submitError ? (
               <p className="error-banner px-4 py-3 text-sm font-semibold">{submitError}</p>
             ) : null}
 
             <button type="submit" disabled={submitting} className="primary-button w-full">
-              {submitting ? "Submitting..." : "Request appointment"}
+              {submitting
+                ? "Submitting..."
+                : mode === "waitlist"
+                ? "Join the waitlist"
+                : "Request appointment"}
             </button>
 
             <p className="text-center text-xs text-[var(--text-secondary)]">
-              This is a request, not a confirmed booking. The groomer will confirm, suggest a different time, or reach out.
+              {mode === "waitlist"
+                ? "When a spot opens that fits, we'll text you. Reply YES to take it."
+                : "This is a request, not a confirmed booking. The groomer will confirm, suggest a different time, or reach out."}
             </p>
           </form>
         )}
@@ -588,14 +711,46 @@ export default function GroomerBookingPage({
             <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-[var(--soft-surface)]">
               <span className="text-3xl">🐾</span>
             </div>
-            <h2 className="text-xl font-bold text-[var(--text-primary)]">Request sent!</h2>
-            <p className="mt-3 text-sm leading-6 text-[var(--text-secondary)]">
-              Your booking request has been sent to{" "}
-              <strong>{groomer.businessName ?? "your groomer"}</strong>. They&apos;ll review it and reach out to confirm or adjust the time.
-            </p>
-            <p className="mt-4 text-sm text-[var(--text-secondary)]">
-              We&apos;ll be in touch at <strong>{email}</strong>.
-            </p>
+            {wlResult ? (
+              <>
+                <h2 className="text-xl font-bold text-[var(--text-primary)]">You&apos;re on the waitlist!</h2>
+                <p className="mt-3 text-sm leading-6 text-[var(--text-secondary)]">
+                  {wlResult.movesEarlier && wlResult.linkedAppointmentAt ? (
+                    <>
+                      You already have an appointment on{" "}
+                      <strong>
+                        {new Date(wlResult.linkedAppointmentAt).toLocaleDateString("en-US", {
+                          weekday: "short",
+                          month: "short",
+                          day: "numeric",
+                        })}
+                      </strong>
+                      . If an earlier spot opens up that fits you,{" "}
+                      <strong>{groomer.businessName ?? "your groomer"}</strong> will text you. Reply YES to move up, or NO to keep your current time.
+                    </>
+                  ) : (
+                    <>
+                      When a spot opens up that fits you,{" "}
+                      <strong>{groomer.businessName ?? "your groomer"}</strong> will text you. Reply YES to take it.
+                    </>
+                  )}
+                </p>
+                <p className="mt-4 text-sm text-[var(--text-secondary)]">
+                  Spots go fast, so keep an eye on your texts.
+                </p>
+              </>
+            ) : (
+              <>
+                <h2 className="text-xl font-bold text-[var(--text-primary)]">Request sent!</h2>
+                <p className="mt-3 text-sm leading-6 text-[var(--text-secondary)]">
+                  Your booking request has been sent to{" "}
+                  <strong>{groomer.businessName ?? "your groomer"}</strong>. They&apos;ll review it and reach out to confirm or adjust the time.
+                </p>
+                <p className="mt-4 text-sm text-[var(--text-secondary)]">
+                  We&apos;ll be in touch at <strong>{email}</strong>.
+                </p>
+              </>
+            )}
           </div>
         )}
 
@@ -767,6 +922,132 @@ function DateTimePicker({
           Select a service above to see available times.
         </p>
       ) : null}
+    </div>
+  );
+}
+
+// ── Waitlist preferences ─────────────────────────────────────────────
+
+const WEEKDAYS: { value: number; label: string }[] = [
+  { value: 1, label: "Mon" },
+  { value: 2, label: "Tue" },
+  { value: 3, label: "Wed" },
+  { value: 4, label: "Thu" },
+  { value: 5, label: "Fri" },
+  { value: 6, label: "Sat" },
+  { value: 7, label: "Sun" },
+];
+
+function WaitlistPreferences({
+  dateMode,
+  days,
+  earliest,
+  latest,
+  timeWindow,
+  notes,
+  onDateMode,
+  onDays,
+  onEarliest,
+  onLatest,
+  onTimeWindow,
+  onNotes,
+}: {
+  dateMode: WaitlistDateMode;
+  days: number[];
+  earliest: string;
+  latest: string;
+  timeWindow: WaitlistTimeWindow;
+  notes: string;
+  onDateMode: (v: WaitlistDateMode) => void;
+  onDays: (v: number[]) => void;
+  onEarliest: (v: string) => void;
+  onLatest: (v: string) => void;
+  onTimeWindow: (v: WaitlistTimeWindow) => void;
+  onNotes: (v: string) => void;
+}) {
+  const today = new Date();
+  const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+
+  const choice = (selected: boolean) =>
+    `rounded-full border px-3.5 py-1.5 text-sm font-semibold transition ${
+      selected
+        ? "border-[var(--rose-primary)] bg-[var(--soft-surface)] text-[var(--text-primary)]"
+        : "border-[var(--divider-soft)] bg-white text-[var(--text-secondary)]"
+    }`;
+
+  return (
+    <div className="space-y-5">
+      <div>
+        <label className="text-sm font-semibold text-[var(--text-primary)]">When can you do?</label>
+        <div className="mt-2 flex flex-wrap gap-2">
+          <button type="button" className={choice(dateMode === "asap")} onClick={() => onDateMode("asap")}>
+            First available
+          </button>
+          <button type="button" className={choice(dateMode === "days_of_week")} onClick={() => onDateMode("days_of_week")}>
+            Certain days
+          </button>
+          <button type="button" className={choice(dateMode === "date_range")} onClick={() => onDateMode("date_range")}>
+            Between dates
+          </button>
+        </div>
+
+        {dateMode === "days_of_week" ? (
+          <div className="mt-3 flex flex-wrap gap-2">
+            {WEEKDAYS.map((d) => (
+              <button
+                key={d.value}
+                type="button"
+                className={choice(days.includes(d.value))}
+                onClick={() =>
+                  onDays(days.includes(d.value) ? days.filter((x) => x !== d.value) : [...days, d.value])
+                }
+              >
+                {d.label}
+              </button>
+            ))}
+          </div>
+        ) : null}
+
+        {dateMode === "date_range" ? (
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            <div>
+              <label className="text-xs font-semibold text-[var(--text-secondary)]">From</label>
+              <input type="date" min={todayStr} value={earliest} onChange={(e) => onEarliest(e.target.value)} className="mt-1" />
+            </div>
+            <div>
+              <label className="text-xs font-semibold text-[var(--text-secondary)]">To</label>
+              <input type="date" min={earliest || todayStr} value={latest} onChange={(e) => onLatest(e.target.value)} className="mt-1" />
+            </div>
+          </div>
+        ) : null}
+      </div>
+
+      <div>
+        <label className="text-sm font-semibold text-[var(--text-primary)]">Time of day</label>
+        <div className="mt-2 flex flex-wrap gap-2">
+          <button type="button" className={choice(timeWindow === "any")} onClick={() => onTimeWindow("any")}>
+            Any time
+          </button>
+          <button type="button" className={choice(timeWindow === "morning")} onClick={() => onTimeWindow("morning")}>
+            Mornings
+          </button>
+          <button type="button" className={choice(timeWindow === "afternoon")} onClick={() => onTimeWindow("afternoon")}>
+            Afternoons
+          </button>
+        </div>
+      </div>
+
+      <div>
+        <label className="text-sm font-semibold text-[var(--text-primary)]">Anything we should know? (optional)</label>
+        <textarea
+          value={notes}
+          onChange={(e) => onNotes(e.target.value)}
+          placeholder="e.g. I can do short notice on Fridays"
+          rows={2}
+          maxLength={500}
+          className="mt-2"
+        />
+      </div>
     </div>
   );
 }
