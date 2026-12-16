@@ -9,11 +9,21 @@ import {
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-// Runs every hour on the hour (vercel.json). Each business is alerted once,
-// in the hour starting at SEND_HOUR in its own time zone, about every active
-// pet (of an active client) whose birthday is today there.
-const SEND_HOUR = 8;
+// Runs every 15 minutes (vercel.json). Each admin gets one alert a day at
+// the time they picked in the app (default 8:00 AM), in the business's time
+// zone, listing every active pet (of an active client) with a birthday that
+// day. Admins can turn it off. pet_birthday_alert_runs makes sure nobody gets
+// the same day twice; a missed run is made up later, but never more than
+// CATCH_UP_MINUTES after the chosen time.
+const DEFAULT_TIME = "08:00";
 const DEFAULT_TIMEZONE = "America/Los_Angeles";
+const CATCH_UP_MINUTES = 120;
+
+function timeToMinutes(value: string | null | undefined) {
+  const [h, m] = String(value || DEFAULT_TIME).split(":").map(Number);
+  if (!Number.isFinite(h) || !Number.isFinite(m)) return 8 * 60;
+  return h * 60 + m;
+}
 
 function localDate(timezone: string, now: Date) {
   const parts = new Intl.DateTimeFormat("en-US", {
@@ -22,11 +32,17 @@ function localDate(timezone: string, now: Date) {
     month: "numeric",
     day: "numeric",
     hour: "numeric",
+    minute: "numeric",
     hourCycle: "h23",
   }).formatToParts(now);
   const get = (type: string) =>
     Number(parts.find((p) => p.type === type)?.value ?? "0");
-  return { year: get("year"), month: get("month"), day: get("day"), hour: get("hour") };
+  return {
+    year: get("year"),
+    month: get("month"),
+    day: get("day"),
+    minutes: get("hour") * 60 + get("minute"),
+  };
 }
 
 function isLeapYear(year: number) {
@@ -83,12 +99,48 @@ function buildAlert(pets: BirthdayPet[]): {
   };
 }
 
+async function birthdaysToday(
+  businessId: string,
+  today: { year: number; month: number; day: number }
+): Promise<BirthdayPet[] | null> {
+  const { data: pets, error } = await supabaseAdmin
+    .from("pets")
+    .select("id, name, birthday, customer_id, customers!inner(name, is_active, deleted)")
+    .eq("business_id", businessId)
+    .eq("is_active", true)
+    .eq("deleted", false)
+    .not("birthday", "is", null)
+    .eq("customers.is_active", true)
+    .eq("customers.deleted", false);
+  if (error) {
+    console.error("[pet-birthdays] pets query failed:", businessId, error.message);
+    return null;
+  }
+
+  return (pets ?? [])
+    .filter((pet) => isBirthdayOn(String(pet.birthday), today.year, today.month, today.day))
+    .map((pet) => {
+      const customer = (Array.isArray(pet.customers) ? pet.customers[0] : pet.customers) as
+        | { name?: string | null }
+        | null;
+      const turns = today.year - Number(String(pet.birthday).slice(0, 4));
+      return {
+        id: String(pet.id),
+        name: String(pet.name ?? "").trim() || "A pet",
+        customerId: String(pet.customer_id),
+        clientName: String(customer?.name ?? "").trim(),
+        turns: turns > 0 ? turns : null,
+      };
+    })
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
 export async function GET(request: Request) {
   const unauthorized = verifyCronRequest(request);
   if (unauthorized) return unauthorized;
 
   try {
-    // Only businesses with a phone signed in can get an alert.
+    // Only admins with a phone signed in can get an alert.
     const { data: tokenRows, error: tokenError } = await supabaseAdmin
       .from("user_push_tokens")
       .select("business_id");
@@ -116,7 +168,6 @@ export async function GET(request: Request) {
     }
 
     const now = new Date();
-    let businessesInWindow = 0;
     let alertsSent = 0;
 
     for (const businessId of businessIds) {
@@ -126,60 +177,58 @@ export async function GET(request: Request) {
       } catch {
         today = localDate(DEFAULT_TIMEZONE, now);
       }
-      if (today.hour !== SEND_HOUR) continue;
-      businessesInWindow++;
-
-      const { data: pets, error: petsError } = await supabaseAdmin
-        .from("pets")
-        .select("id, name, birthday, customer_id, customers!inner(name, is_active, deleted)")
-        .eq("business_id", businessId)
-        .eq("is_active", true)
-        .eq("deleted", false)
-        .not("birthday", "is", null)
-        .eq("customers.is_active", true)
-        .eq("customers.deleted", false);
-      if (petsError) {
-        console.error("[pet-birthdays] pets query failed:", businessId, petsError.message);
-        continue;
-      }
-
-      const birthdayPets: BirthdayPet[] = (pets ?? [])
-        .filter((pet) =>
-          isBirthdayOn(String(pet.birthday), today.year, today.month, today.day)
-        )
-        .map((pet) => {
-          const customer = (Array.isArray(pet.customers) ? pet.customers[0] : pet.customers) as
-            | { name?: string | null }
-            | null;
-          const bornYear = Number(String(pet.birthday).slice(0, 4));
-          const turns = today.year - bornYear;
-          return {
-            id: String(pet.id),
-            name: String(pet.name ?? "").trim() || "A pet",
-            customerId: String(pet.customer_id),
-            clientName: String(customer?.name ?? "").trim(),
-            turns: turns > 0 ? turns : null,
-          };
-        })
-        .sort((a, b) => a.name.localeCompare(b.name));
-
-      if (!birthdayPets.length) continue;
+      const localDay = `${today.year}-${String(today.month).padStart(2, "0")}-${String(
+        today.day
+      ).padStart(2, "0")}`;
 
       // Birthdays are for whoever runs the business, not every groomer.
-      const profileIds = await resolveAdminProfileIds(businessId);
-      if (!profileIds.length) continue;
+      const adminIds = await resolveAdminProfileIds(businessId);
+      if (!adminIds.length) continue;
 
-      const alert = buildAlert(birthdayPets);
-      await sendPushToProfilesAsync({ businessId, profileIds, ...alert });
-      alertsSent++;
+      const { data: prefRows, error: prefError } = await supabaseAdmin
+        .from("notification_preferences")
+        .select("profile_id, pet_birthday_alerts, pet_birthday_alert_time")
+        .in("profile_id", adminIds);
+      if (prefError) {
+        console.error("[pet-birthdays] preferences query failed:", businessId, prefError.message);
+        continue;
+      }
+      const prefByProfile = new Map((prefRows ?? []).map((row) => [String(row.profile_id), row]));
+
+      const due = adminIds.filter((profileId) => {
+        const pref = prefByProfile.get(profileId);
+        if (pref && pref.pet_birthday_alerts === false) return false;
+        const late = today.minutes - timeToMinutes(pref?.pet_birthday_alert_time);
+        return late >= 0 && late < CATCH_UP_MINUTES;
+      });
+      if (!due.length) continue;
+
+      const { data: doneRows } = await supabaseAdmin
+        .from("pet_birthday_alert_runs")
+        .select("profile_id")
+        .eq("local_date", localDay)
+        .in("profile_id", due);
+      const done = new Set((doneRows ?? []).map((row) => String(row.profile_id)));
+      const pending = due.filter((profileId) => !done.has(profileId));
+      if (!pending.length) continue;
+
+      const pets = await birthdaysToday(businessId, today);
+      if (pets === null) continue;
+
+      for (const profileId of pending) {
+        // Claim the day first; a duplicate key means another run already sent it.
+        const { error: claimError } = await supabaseAdmin
+          .from("pet_birthday_alert_runs")
+          .insert({ profile_id: profileId, local_date: localDay });
+        if (claimError) continue;
+        if (!pets.length) continue;
+
+        await sendPushToProfilesAsync({ businessId, profileIds: [profileId], ...buildAlert(pets) });
+        alertsSent++;
+      }
     }
 
-    return NextResponse.json({
-      ok: true,
-      businessesChecked: businessIds.length,
-      businessesInWindow,
-      alertsSent,
-    });
+    return NextResponse.json({ ok: true, businessesChecked: businessIds.length, alertsSent });
   } catch (error) {
     console.error("[pet-birthdays] failed:", error);
     return NextResponse.json(
