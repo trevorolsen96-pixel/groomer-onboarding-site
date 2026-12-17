@@ -911,12 +911,12 @@ export async function handleWaitlistReply({
     .select("id");
   if (!(claimed ?? []).length) return sorry("closed");
 
-  // Moving an appointment they already have never goes through approval:
-  // approving a request would add a second appointment instead of moving
-  // the first, and staff chose this spot when they sent the offer.
-  const needsApproval =
-    !entry.linked_appointment_id &&
-    (!settings.waitlist_auto_book_on_yes || !(await hasFinishedVisit(customerId)));
+  // Staff picked this client and this spot when they sent the offer, so a
+  // YES books it -- new clients included. Only a business that turned off
+  // "book automatically" approves each YES. Moving an appointment they
+  // already have never goes through approval: approving a request would add
+  // a second appointment instead of moving the first.
+  const needsApproval = !entry.linked_appointment_id && !settings.waitlist_auto_book_on_yes;
 
   try {
     if (needsApproval) {
@@ -945,15 +945,6 @@ export async function handleWaitlistReply({
       },
     };
   }
-}
-
-async function hasFinishedVisit(customerId: string) {
-  const { count } = await supabaseAdmin
-    .from("appointments")
-    .select("id", { count: "exact", head: true })
-    .eq("customer_id", customerId)
-    .eq("status", "done");
-  return (count ?? 0) > 0;
 }
 
 type ReplyBase = Pick<WaitlistReplyResult, "onlyThat" | "appointmentId" | "settings" | "customer">;
