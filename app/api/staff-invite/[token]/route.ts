@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-admin";
-import { sendPushToBusinessAsync } from "@/lib/push-notification";
+import { sendPushToAdminsAsync } from "@/lib/push-notification";
 
 type SignupPayload = {
   email: string;
@@ -250,7 +250,7 @@ export async function POST(
       console.error("Invite accept update error:", inviteUpdateError);
     }
 
-    await sendPushToBusinessAsync({
+    await sendPushToAdminsAsync({
       businessId: inviteRow.business_id,
       title: "Staff Member Joined",
       body: `${workerRow.display_name} accepted their invite and joined your team.`,

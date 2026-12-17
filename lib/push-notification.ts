@@ -171,6 +171,30 @@ export async function sendPushToProfilesAsync({
   }
 }
 
+// For notifications only owners/admins should see: the business's own
+// Wagzly bill, SMS credits, staff changes, online payments and Wagzly
+// announcements. Groomer phones are registered for pushes too, so
+// sendPushToBusinessAsync would reach them -- use this instead.
+// No admins on the business means no push (never a fallback to everyone).
+export async function sendPushToAdminsAsync({
+  businessId,
+  title,
+  body,
+  data,
+}: {
+  businessId: string;
+  title: string;
+  body: string;
+  data?: Record<string, string>;
+}): Promise<void> {
+  const profileIds = await resolveAdminProfileIds(businessId);
+  if (!profileIds.length) {
+    console.log("[push] No admins to notify in business:", businessId);
+    return;
+  }
+  await sendPushToProfilesAsync({ businessId, profileIds, title, body, data });
+}
+
 // Called by the /api/badges/refresh route, which in turn is called
 // directly by a Postgres trigger (see
 // supabase/migrations/*_badge_refresh_triggers.sql) whenever something

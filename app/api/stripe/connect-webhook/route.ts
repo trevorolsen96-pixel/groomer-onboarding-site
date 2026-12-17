@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import Stripe from "stripe";
 import { stripe } from "../../../../lib/stripe";
 import { supabaseAdmin } from "../../../../lib/supabase-admin";
-import { sendPushToBusinessAsync } from "../../../../lib/push-notification";
+import { sendPushToAdminsAsync } from "../../../../lib/push-notification";
 
 // Handles events for connected Stripe accounts -- specifically, completed
 // checkouts for appointment payment links. app/api/pay/create-session
@@ -163,7 +163,7 @@ async function handleConnectCheckoutCompleted(
 
   const total = Number(link.amount ?? 0) + Number(link.tip_amount ?? 0);
 
-  await sendPushToBusinessAsync({
+  await sendPushToAdminsAsync({
     businessId: link.business_id,
     title: "Payment Received",
     body: `A client paid $${total.toFixed(2)} online.`,

@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "../../../../lib/supabase-admin";
-import { sendPushToBusinessAsync } from "../../../../lib/push-notification";
+import { sendPushToAdminsAsync } from "../../../../lib/push-notification";
 import { verifyCronRequest } from "../../../../lib/cron-auth";
 
 // One-off/occasional admin broadcast tool -- sends a push notification to
-// every business with active SMS setup. Reuses the same CRON_SECRET auth
+// the admins of every business with active SMS setup. Reuses the same CRON_SECRET auth
 // as the scheduled routes (see lib/cron-auth.ts) since this is meant to be
 // triggered manually by us, not exposed publicly. Title/body are query
 // params rather than hardcoded so this is reusable for the next announcement
@@ -45,7 +45,7 @@ export async function GET(request: Request) {
   }
 
   for (const businessId of businessIds) {
-    await sendPushToBusinessAsync({
+    await sendPushToAdminsAsync({
       businessId,
       title,
       body,

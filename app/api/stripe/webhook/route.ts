@@ -3,7 +3,7 @@ import Stripe from "stripe";
 import { stripe } from "../../../../lib/stripe";
 import { supabaseAdmin } from "../../../../lib/supabase-admin";
 import { sendPasswordSetupEmail, sendNewAccountNotification } from "../../../../lib/email";
-import { sendPushToBusinessAsync } from "../../../../lib/push-notification";
+import { sendPushToAdminsAsync } from "../../../../lib/push-notification";
 
 type StripeSubscriptionItemWithPeriods = Stripe.SubscriptionItem & {
   current_period_start?: number | null;
@@ -527,7 +527,7 @@ async function markPaymentFailed(invoice: Stripe.Invoice) {
 
   const businessId = updatedBusinesses?.[0]?.id;
   if (businessId) {
-    await sendPushToBusinessAsync({
+    await sendPushToAdminsAsync({
       businessId,
       title: "Payment Failed",
       body: "Your Wagzly subscription payment failed. Please update your payment method to avoid losing access.",

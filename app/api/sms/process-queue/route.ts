@@ -8,7 +8,7 @@ import {
   fillGroomerToken,
   lookupGroomerFirstName,
 } from "../../../../lib/sms-reminders";
-import { sendPushToBusinessAsync } from "../../../../lib/push-notification";
+import { sendPushToAdminsAsync } from "../../../../lib/push-notification";
 import {
   classifySmsError,
   nextRetryDelayMinutes,
@@ -44,7 +44,7 @@ async function notifyCreditsExhaustedIfNeeded(businessId: string) {
     .update({ credits_exhausted_notified_at: new Date().toISOString() })
     .eq("business_id", businessId);
 
-  await sendPushToBusinessAsync({
+  await sendPushToAdminsAsync({
     businessId,
     title: "Out of SMS Credits",
     body: "Appointment reminders and confirmations are not sending because you're out of SMS credits.",
