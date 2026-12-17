@@ -102,6 +102,8 @@ export default function GroomerBookingPage({
   const [wlLatest, setWlLatest] = useState("");
   const [wlTimeWindow, setWlTimeWindow] = useState<WaitlistTimeWindow>("any");
   const [wlNotes, setWlNotes] = useState("");
+  // "Text me if something earlier opens up" on a regular request.
+  const [wantsSooner, setWantsSooner] = useState(false);
   const [wlResult, setWlResult] = useState<{ movesEarlier: boolean; linkedAppointmentAt: string | null } | null>(null);
 
   useEffect(() => {
@@ -253,6 +255,13 @@ export default function GroomerBookingPage({
     setStep("done");
   }
 
+  // Worth asking only when the date is a couple of days out.
+  const canAskSooner =
+    !!groomer?.waitlistEnabled &&
+    mode === "request" &&
+    !!requestedDate &&
+    requestedDate >= localDateKeyFromNow(2);
+
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     if (!groomer) return;
@@ -297,6 +306,7 @@ export default function GroomerBookingPage({
         clientEmail: email,
         clientPhone,
         otpId,
+        wantsSooner: canAskSooner && wantsSooner,
       }),
     });
 
@@ -656,6 +666,26 @@ export default function GroomerBookingPage({
                 onNotes={setWlNotes}
               />
             )}
+
+            {canAskSooner ? (
+              <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-[var(--divider-soft)] bg-white p-4">
+                <input
+                  type="checkbox"
+                  checked={wantsSooner}
+                  onChange={(e) => setWantsSooner(e.target.checked)}
+                  className="mt-1 h-4 w-4 accent-[var(--rose-primary)]"
+                />
+                <span>
+                  <span className="block text-sm font-semibold text-[var(--text-primary)]">
+                    Text me if something earlier opens up
+                  </span>
+                  <span className="mt-1 block text-sm text-[var(--text-secondary)]">
+                    Once your appointment is confirmed, we&apos;ll text you if an earlier spot
+                    opens. Reply YES to move to it, or just ignore it to keep your time.
+                  </span>
+                </span>
+              </label>
+            ) : null}
 
             {groomer.waitlistEnabled && customerId && existingPets.length > 0 ? (
               mode === "request" ? (
@@ -1050,4 +1080,12 @@ function WaitlistPreferences({
       </div>
     </div>
   );
+}
+
+/** Today plus [days], as YYYY-MM-DD on this device. */
+function localDateKeyFromNow(days: number) {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }

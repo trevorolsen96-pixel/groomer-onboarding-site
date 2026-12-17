@@ -504,6 +504,10 @@ export async function POST(request: Request) {
 
       // A YES/NO while one of them has a waitlist offer waiting is almost
       // certainly the answer to that offer, so that client wins outright.
+      // An offer that ran out in the last 12 hours counts too (so a late
+      // YES gets "sorry, that offer expired" instead of landing on someone
+      // else) -- unless one of these clients was asked to reply YES to
+      // something else since.
       const earlyIntent = readReplyIntent(body);
       const looksLikeAnswer =
         earlyIntent.kind === "confirm" ||
@@ -511,18 +515,35 @@ export async function POST(request: Request) {
         /^\s*(pass|no thanks?|nope)\b/i.test(body);
       let offerWinner: (typeof candidates)[number] | null = null;
       if (looksLikeAnswer) {
-        const { data: openOffers } = await supabaseAdmin
+        const candidateIds = candidates.map((c) => c.item.id);
+        const nowIso = new Date().toISOString();
+        const { data: recentOffers } = await supabaseAdmin
           .from("waitlist_offers")
-          .select("customer_id, sent_at")
+          .select("customer_id, sent_at, status")
           .eq("business_id", businessId)
-          .eq("status", "pending")
-          .in(
-            "customer_id",
-            candidates.map((c) => c.item.id)
-          )
+          .in("status", ["pending", "expired"])
+          .in("customer_id", candidateIds)
+          .gte("sent_at", new Date(Date.now() - 12 * 3_600_000).toISOString())
+          .lte("sent_at", nowIso)
           .order("sent_at", { ascending: false })
-          .limit(1);
-        const offerCustomerId = openOffers?.[0]?.customer_id as string | undefined;
+          .limit(10);
+        const pending = (recentOffers ?? []).find((o) => o.status === "pending");
+        let offerCustomerId = pending?.customer_id as string | undefined;
+        const lapsed = pending ? undefined : (recentOffers ?? [])[0];
+        if (lapsed?.sent_at) {
+          const { data: laterAsk } = await supabaseAdmin
+            .from("sms_events")
+            .select("id")
+            .eq("business_id", businessId)
+            .in("customer_id", candidateIds)
+            .eq("direction", "outbound")
+            .neq("event_type", "waitlist_offer")
+            .gt("created_at", lapsed.sent_at as string)
+            .lte("created_at", nowIso)
+            .ilike("message_body", "%reply yes%")
+            .limit(1);
+          if (!(laterAsk ?? []).length) offerCustomerId = lapsed.customer_id as string;
+        }
         offerWinner =
           candidates.find(
             (c) => c.item.id === offerCustomerId && c.contactType === "primary"
@@ -727,6 +748,7 @@ export async function POST(request: Request) {
         await pushWaitlistUpdate({
           businessId,
           workerId: waitlistReply.push.workerId,
+          groomerToo: waitlistReply.push.groomerToo === true,
           title: waitlistReply.push.title,
           body: waitlistReply.push.body,
           data: waitlistReply.push.data,
@@ -736,6 +758,7 @@ export async function POST(request: Request) {
         await pushWaitlistUpdate({
           businessId,
           workerId: waitlistReply.push.workerId,
+          groomerToo: waitlistReply.push.groomerToo === true,
           title: waitlistReply.push.title,
           body: `${waitlistReply.push.body} They wrote: "${shorten(displayBody)}"`,
           data: { ...waitlistReply.push.data, route: "messages", type: "message", conversationId },

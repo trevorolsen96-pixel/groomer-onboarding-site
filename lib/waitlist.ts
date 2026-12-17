@@ -289,20 +289,29 @@ async function adminAndWorkerProfiles(businessId: string, workerId: string | nul
   return ids;
 }
 
+// Owners and admins get every waitlist alert. The spot's groomer only
+// gets the ones that just tell them their schedule changed (groomerToo):
+// the staff app has no waitlist screen, so "offer it to the next match"
+// alerts would only be something they can't act on.
 export async function pushWaitlistUpdate({
   businessId,
   workerId,
+  groomerToo = false,
   title,
   body,
   data,
 }: {
   businessId: string;
   workerId?: string | null;
+  groomerToo?: boolean;
   title: string;
   body: string;
   data?: Record<string, string>;
 }) {
-  const profileIds = await adminAndWorkerProfiles(businessId, workerId ?? null);
+  const profileIds = await adminAndWorkerProfiles(
+    businessId,
+    groomerToo ? (workerId ?? null) : null
+  );
   await sendPushToProfilesAsync({
     businessId,
     profileIds,
@@ -719,7 +728,14 @@ export type WaitlistReplyResult = {
   replyText: string | null;
   // The reply was just YES / NO / PASS: no need for anyone to read it.
   onlyThat: boolean;
-  push: { title: string; body: string; workerId: string | null; data: Record<string, string> };
+  push: {
+    title: string;
+    body: string;
+    workerId: string | null;
+    // Also tell the spot's groomer (their schedule changed).
+    groomerToo?: boolean;
+    data: Record<string, string>;
+  };
   // Kept so the reply text can be logged against the right appointment.
   appointmentId: string | null;
   settings: WaitlistSettings;
@@ -1196,6 +1212,7 @@ async function acceptAndBook({
         ? `${clientName} moved up to ${when}. Their old time is now open.`
         : `${clientName} took the ${when} spot.`,
       workerId: offer.worker_id,
+      groomerToo: true,
       data: { route: "schedule", type: "appointment_confirmed", appointmentId },
     },
   };

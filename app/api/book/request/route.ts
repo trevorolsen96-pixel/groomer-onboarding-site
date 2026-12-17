@@ -19,6 +19,7 @@ export async function POST(req: NextRequest) {
     clientEmail,
     clientPhone,
     otpId,
+    wantsSooner,
   } = await req.json();
 
   if (!businessId || !serviceId || !requestedDate || !clientEmail) {
@@ -76,6 +77,8 @@ export async function POST(req: NextRequest) {
       client_email: clientEmail.toLowerCase(),
       client_phone: clientPhone ?? null,
       status: "pending",
+      // Only sent when asked for, so a request never depends on it.
+      ...(wantsSooner === true ? { wants_sooner: true } : {}),
     })
     .select("id")
     .single();
