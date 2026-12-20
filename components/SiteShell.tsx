@@ -32,6 +32,8 @@ const CLIENT_FACING_PREFIXES = [
   "/book/",
   "/pay",
   "/thank-you",
+  // Wagzly's own digital business card, handed out as a link.
+  "/card",
 ];
 
 export default function SiteShell({ children }: { children: React.ReactNode }) {

@@ -15,6 +15,7 @@ type TurnstileApi = {
       "expired-callback": () => void;
       "error-callback": () => void;
       theme?: "light" | "dark" | "auto";
+      appearance?: "always" | "execute" | "interaction-only";
     }
   ) => string;
   reset: (widgetId: string) => void;
@@ -60,10 +61,12 @@ export type TurnstileHandle = {
 type Props = {
   siteKey: string;
   onToken: (token: string) => void;
+  // "interaction-only" keeps the widget hidden unless Cloudflare needs a tap.
+  appearance?: "always" | "execute" | "interaction-only";
 };
 
 const TurnstileWidget = forwardRef<TurnstileHandle, Props>(
-  function TurnstileWidget({ siteKey, onToken }, ref) {
+  function TurnstileWidget({ siteKey, onToken, appearance }, ref) {
     const containerRef = useRef<HTMLDivElement>(null);
     const widgetIdRef = useRef<string | null>(null);
     const onTokenRef = useRef(onToken);
@@ -90,6 +93,7 @@ const TurnstileWidget = forwardRef<TurnstileHandle, Props>(
           widgetIdRef.current = window.turnstile.render(containerRef.current, {
             sitekey: siteKey,
             theme: "light",
+            ...(appearance ? { appearance } : {}),
             callback: (token) => onTokenRef.current(token),
             "expired-callback": () => onTokenRef.current(""),
             "error-callback": () => onTokenRef.current(""),
@@ -104,7 +108,7 @@ const TurnstileWidget = forwardRef<TurnstileHandle, Props>(
           widgetIdRef.current = null;
         }
       };
-    }, [siteKey]);
+    }, [siteKey, appearance]);
 
     return <div ref={containerRef} className="flex justify-center" />;
   }
