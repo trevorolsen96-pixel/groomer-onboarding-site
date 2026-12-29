@@ -131,19 +131,20 @@ function randomShortId(): string {
 }
 
 // Wraps a private storage path in a short, branded wagzly.com/p/<id> link
-// that redirects to a freshly-minted signed URL on each click — see
-// app/p/[id]/route.ts. "https://www.wagzly.com/p/" + 8 chars is ~34
+// that shows the file on each click — see app/p/[id]/route.ts. "https://www.wagzly.com/p/" + 8 chars is ~34
 // characters total, comfortably inside one 160-character SMS segment even
 // with a caption in front of it.
 export async function createShortLink({
   businessId,
   attachmentPath,
+  ttlSeconds = ATTACHMENT_LINK_TTL_SECONDS,
 }: {
   businessId: string;
   attachmentPath: string;
+  ttlSeconds?: number;
 }): Promise<{ url: string; expiresAt: string }> {
   const expiresAt = new Date(
-    Date.now() + ATTACHMENT_LINK_TTL_SECONDS * 1000
+    Date.now() + ttlSeconds * 1000
   ).toISOString();
 
   // Astronomically unlikely to collide (56^8 ids), but guard against it

@@ -36,7 +36,15 @@ const SMART_QUOTE_DOUBLE = /[\u201C\u201D\u201E\u201F]/g;
 const SMART_DASH = /[\u2012\u2013\u2014\u2015]/g;
 const SMART_ELLIPSIS = /\u2026/g;
 const SMART_BULLET = /[\u2022\u25CF\u25E6]/g;
-const ZERO_WIDTH_CHARS = /[\u200B\u200C\u200D\uFEFF]/g;
+// Invisible characters, except the joiner (U+200D) *between* two emoji:
+// that one is what makes a facepalm a woman's facepalm, or four people one
+// family. Removing it broke those into separate symbols.
+const ZERO_WIDTH_CHARS = new RegExp(
+  "[\\u200B\\u200C\\uFEFF]" +
+    "|(?<![\\p{Extended_Pictographic}\\p{Emoji_Modifier}\\uFE0F])\\u200D" +
+    "|\\u200D(?!\\p{Extended_Pictographic})",
+  "gu"
+);
 const UNICODE_SPACES = /[\u00A0\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200A\u202F\u205F\u3000]/g;
 
 /**

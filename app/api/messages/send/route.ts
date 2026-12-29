@@ -616,7 +616,7 @@ export async function POST(request: Request) {
 
       await supabaseAdmin
         .from("message_conversations")
-        .update({ last_message_body: "📷 Photo", last_message_at: nowIso })
+        .update({ last_message_body: "📷 Photo", last_message_at: nowIso, is_closed: false })
         .eq("id", conversationId);
 
       await supabaseAdmin.from("sms_events").insert({
@@ -677,7 +677,9 @@ export async function POST(request: Request) {
 
       await supabaseAdmin
         .from("message_conversations")
-        .update({ last_message_body: part, last_message_at: nowIso })
+        // Writing to someone reopens a closed conversation; otherwise it
+        // stays hidden from the inbox and looks like nothing was sent.
+        .update({ last_message_body: part, last_message_at: nowIso, is_closed: false })
         .eq("id", conversationId);
 
       await supabaseAdmin.from("sms_events").insert({

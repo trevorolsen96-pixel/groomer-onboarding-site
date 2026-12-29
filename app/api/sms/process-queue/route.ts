@@ -253,7 +253,7 @@ export async function GET(request: Request) {
           if (existingConversation?.id) {
             await supabaseAdmin
               .from("message_conversations")
-              .update({ last_message_body: messageBody, last_message_at: nowIso })
+              .update({ last_message_body: messageBody, last_message_at: nowIso, is_closed: false })
               .eq("id", existingConversation.id);
           }
 

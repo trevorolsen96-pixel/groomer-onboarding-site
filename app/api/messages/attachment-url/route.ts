@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { createShortLink } from "../../../../lib/message-attachments";
 import { supabaseAdmin } from "../../../../lib/supabase-admin";
 
 const ATTACHMENT_BUCKET = "message-attachments";
@@ -72,10 +73,24 @@ export async function GET(request: Request) {
       );
     }
 
+    const contentType = info?.contentType ?? null;
+
+    // Pictures are drawn inside the app. Anything else opens in a browser
+    // view, so it gets a wagzly.com page (which also converts videos phones
+    // can't play) instead of a raw storage address.
+    if (contentType && !contentType.startsWith("image/")) {
+      const link = await createShortLink({
+        businessId,
+        attachmentPath: path,
+        ttlSeconds: VIEW_LINK_TTL_SECONDS,
+      });
+      return NextResponse.json({ ok: true, url: link.url, contentType });
+    }
+
     return NextResponse.json({
       ok: true,
       url: signedData.signedUrl,
-      contentType: info?.contentType ?? null,
+      contentType,
     });
   } catch (error) {
     return NextResponse.json(
