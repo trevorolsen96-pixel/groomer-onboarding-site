@@ -56,9 +56,14 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: "Not authorized." }, { status: 403 });
     }
 
-    const { data: signedData, error: signError } = await supabaseAdmin.storage
-      .from(ATTACHMENT_BUCKET)
-      .createSignedUrl(path, VIEW_LINK_TTL_SECONDS);
+    // The type is read from the stored file, not its name: videos received
+    // before 2026-12-29 were all saved as ".jpg".
+    const bucket = supabaseAdmin.storage.from(ATTACHMENT_BUCKET);
+    const [{ data: signedData, error: signError }, { data: info }] =
+      await Promise.all([
+        bucket.createSignedUrl(path, VIEW_LINK_TTL_SECONDS),
+        bucket.info(path),
+      ]);
 
     if (signError || !signedData?.signedUrl) {
       return NextResponse.json(
@@ -67,7 +72,11 @@ export async function GET(request: Request) {
       );
     }
 
-    return NextResponse.json({ ok: true, url: signedData.signedUrl });
+    return NextResponse.json({
+      ok: true,
+      url: signedData.signedUrl,
+      contentType: info?.contentType ?? null,
+    });
   } catch (error) {
     return NextResponse.json(
       {

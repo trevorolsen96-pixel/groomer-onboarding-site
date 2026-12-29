@@ -12,70 +12,17 @@ import {
   pushWaitlistUpdate,
   sendClientText,
 } from "../../../../lib/waitlist";
+import {
+  isRealAttachment,
+  storeInboundMedia,
+  type TelnyxMedia,
+} from "../../../../lib/message-attachments";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const ATTACHMENT_BUCKET = "message-attachments";
-
 function cleanText(value: unknown) {
   return typeof value === "string" ? value.trim() : "";
-}
-
-type TelnyxMedia = { url?: string; content_type?: string };
-
-function extensionForContentType(contentType: string) {
-  if (contentType.includes("png")) return "png";
-  if (contentType.includes("webp")) return "webp";
-  if (contentType.includes("heic")) return "heic";
-  if (contentType.includes("gif")) return "gif";
-  return "jpg";
-}
-
-// Telnyx hosts inbound MMS media at a temporary URL that isn't guaranteed to
-// stay available indefinitely, so we pull it down immediately and re-host it
-// in our own private bucket — the same one and same attachment_path column
-// outbound photos already use, which is why no Flutter changes are needed
-// to display these: the existing _MessageBubble attachment rendering just
-// works for inbound rows too.
-async function downloadAndStoreInboundMedia({
-  businessId,
-  conversationId,
-  media,
-}: {
-  businessId: string;
-  conversationId: string;
-  media: TelnyxMedia[];
-}): Promise<string | null> {
-  const first = media.find((item) => (item?.url ?? "").trim().length > 0);
-  if (!first?.url) return null;
-
-  try {
-    const res = await fetch(first.url);
-    if (!res.ok) return null;
-
-    const bytes = Buffer.from(await res.arrayBuffer());
-    const contentType =
-      first.content_type || res.headers.get("content-type") || "image/jpeg";
-    const ext = extensionForContentType(contentType);
-    const path = `${businessId}/${conversationId}/${Date.now()}-${Math.random()
-      .toString(36)
-      .slice(2, 8)}.${ext}`;
-
-    const { error } = await supabaseAdmin.storage
-      .from(ATTACHMENT_BUCKET)
-      .upload(path, bytes, { contentType, upsert: false });
-
-    if (error) {
-      console.error("Failed to store inbound MMS media:", error.message);
-      return null;
-    }
-
-    return path;
-  } catch (error) {
-    console.error("Failed to download inbound MMS media:", error);
-    return null;
-  }
 }
 
 function normalizePhone(value: string) {
@@ -384,7 +331,7 @@ export async function POST(request: Request) {
     );
     const body = cleanText(payload?.text ?? "");
     const media: TelnyxMedia[] = Array.isArray(payload?.media)
-      ? payload.media
+      ? payload.media.filter(isRealAttachment)
       : [];
     // Telnyx's own message id -- stable across webhook retries of the
     // same delivery, used below to make sure a retry (now that we
@@ -676,32 +623,69 @@ export async function POST(request: Request) {
       throw new Error("Missing conversation id after lookup/create.");
     }
 
-    const attachmentPath =
+    const attachments =
       media.length > 0
-        ? await downloadAndStoreInboundMedia({
-            businessId,
-            conversationId,
-            media,
-          })
-        : null;
+        ? await storeInboundMedia({ businessId, conversationId, media })
+        : [];
+    const firstAttachment = attachments[0] ?? null;
 
     // Falls back to a friendly label for the conversation preview/push
-    // notification when a photo arrives with no caption text.
-    const displayBody = body || (attachmentPath ? "📷 Photo" : "");
+    // notification when a photo or video arrives with no caption text.
+    const displayBody =
+      body ||
+      firstAttachment?.label ||
+      "📎 Sent a file that couldn't be loaded";
 
-    await supabaseAdmin.from("message_items").insert({
+    const baseItem = {
       business_id: businessId,
       conversation_id: conversationId,
       customer_id: customerId,
       direction: "inbound",
-      body: displayBody,
       status: "received",
       provider: "telnyx",
-      created_at: now,
-      attachment_path: attachmentPath,
-      attachment_caption: attachmentPath ? body || null : null,
-      provider_message_id: providerMessageId,
-    });
+    };
+
+    // One bubble per file. The caption and Telnyx's message id go on the
+    // first; a single insert keeps it all-or-nothing, so a webhook retry
+    // can't find the first one saved and skip the rest. The extra
+    // milliseconds keep them in the order they were sent.
+    const { data: insertedItems } = await supabaseAdmin
+      .from("message_items")
+      .insert([
+        {
+          ...baseItem,
+          body: displayBody,
+          created_at: now,
+          attachment_path: firstAttachment?.path ?? null,
+          attachment_caption: firstAttachment ? body || null : null,
+          provider_message_id: providerMessageId,
+        },
+        ...attachments.slice(1).map((attachment, index) => ({
+          ...baseItem,
+          body: attachment.label,
+          created_at: new Date(new Date(now).getTime() + index + 1).toISOString(),
+          attachment_path: attachment.path,
+          attachment_caption: null,
+          provider_message_id: null,
+        })),
+      ])
+      .select("id, provider_message_id, attachment_path");
+
+    // A database trigger counts every message_items row against the
+    // business's text credits, but this was one text -- only charge for one.
+    const extraItemIds = (insertedItems ?? [])
+      .filter((item) => attachments.slice(1).some((a) => a.path === item.attachment_path))
+      .map((item) => item.id as string);
+    if (extraItemIds.length > 0) {
+      const { error: creditError } = await supabaseAdmin
+        .from("sms_usage_events")
+        .delete()
+        .eq("business_id", businessId)
+        .in("message_id", extraItemIds);
+      if (creditError) {
+        console.error("Failed to uncount extra MMS files:", creditError.message);
+      }
+    }
 
     await supabaseAdmin
       .from("message_conversations")

@@ -1,6 +1,13 @@
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "../../../../lib/supabase-admin";
 import { smsSegments, splitLongSmsMessage } from "../../../../lib/sms-text";
+import {
+  PHOTO_CAPTION_TOO_LONG,
+  createShortLink,
+  photoMessageSegments,
+  photoMessageText,
+  uploadMessagePhoto,
+} from "../../../../lib/message-attachments";
 
 function cleanText(value: unknown) {
   return typeof value === "string" ? value.trim() : "";
@@ -17,7 +24,19 @@ function normalizePhone(value: string) {
 // Total segments a single send of this message actually costs, accounting
 // for the auto-split into two texts when it's over the 10-segment limit
 // (10 + 10 always covers up to 20 — see lib/sms-text.ts).
-function totalSegmentsForMessage(messageBody: string): { segments: number; error?: string } {
+function totalSegmentsForMessage(
+  messageBody: string,
+  hasPhoto: boolean
+): { segments: number; error?: string } {
+  if (hasPhoto) {
+    // Goes out as caption + link, and is never split (that could break the
+    // link in half) -- same rule as a photo sent to one client.
+    const segments = photoMessageSegments(messageBody);
+    return segments > 10
+      ? { segments, error: PHOTO_CAPTION_TOO_LONG }
+      : { segments };
+  }
+
   if (!messageBody) return { segments: 1 };
 
   const result = splitLongSmsMessage(messageBody);
@@ -43,6 +62,7 @@ export async function GET(request: Request) {
     const url = new URL(request.url);
     const businessId = url.searchParams.get("businessId") ?? "";
     const messageBody = url.searchParams.get("message") ?? "";
+    const hasPhoto = url.searchParams.get("hasPhoto") === "1";
 
     if (!businessId) return NextResponse.json({ error: "businessId required." }, { status: 400 });
 
@@ -70,7 +90,7 @@ export async function GET(request: Request) {
     });
 
     const recipientCount = eligible.length;
-    const { segments, error: lengthError } = totalSegmentsForMessage(messageBody);
+    const { segments, error: lengthError } = totalSegmentsForMessage(messageBody, hasPhoto);
     const creditsNeeded = segments * recipientCount;
 
     // Get remaining credits
@@ -87,7 +107,7 @@ export async function GET(request: Request) {
       remainingCredits,
       canSend: !lengthError && remainingCredits >= creditsNeeded,
       error: lengthError,
-      willSplit: segments > 10,
+      willSplit: !hasPhoto && segments > 10,
     });
   } catch (err) {
     return NextResponse.json({ error: err instanceof Error ? err.message : "Error" }, { status: 500 });
@@ -104,9 +124,11 @@ export async function POST(request: Request) {
     const businessId = cleanText(body.businessId);
     const messageBody = cleanText(body.messageBody);
     const clientRequestId = cleanText(body.clientRequestId);
+    const imageBase64 = cleanText(body.imageBase64);
+    const imageFileName = cleanText(body.imageFileName) || "photo.jpg";
 
-    if (!businessId || !messageBody) {
-      return NextResponse.json({ error: "businessId and messageBody are required." }, { status: 400 });
+    if (!businessId || (!messageBody && !imageBase64)) {
+      return NextResponse.json({ error: "Please add a message or a picture." }, { status: 400 });
     }
 
     if (!clientRequestId) {
@@ -176,14 +198,25 @@ export async function POST(request: Request) {
     // Clean up autocorrect typography, and split into two texts if needed
     // (or reject outright if it's too long even for that) — same rule as
     // a manually-typed 1:1 message.
-    const splitResult = splitLongSmsMessage(messageBody);
+    let parts: string[] = [];
+    let segmentsPerRecipient: number;
 
-    if (!splitResult.ok) {
-      return NextResponse.json({ error: splitResult.error }, { status: 400 });
+    if (imageBase64) {
+      segmentsPerRecipient = photoMessageSegments(messageBody);
+      if (segmentsPerRecipient > 10) {
+        return NextResponse.json({ error: PHOTO_CAPTION_TOO_LONG }, { status: 400 });
+      }
+    } else {
+      const splitResult = splitLongSmsMessage(messageBody);
+
+      if (!splitResult.ok) {
+        return NextResponse.json({ error: splitResult.error }, { status: 400 });
+      }
+
+      parts = splitResult.parts;
+      segmentsPerRecipient = parts.reduce((sum, part) => sum + smsSegments(part), 0);
     }
 
-    const parts = splitResult.parts;
-    const segmentsPerRecipient = parts.reduce((sum, part) => sum + smsSegments(part), 0);
     const creditsNeeded = segmentsPerRecipient * eligible.length;
 
     // Check credits — hard block
@@ -202,8 +235,19 @@ export async function POST(request: Request) {
       }, { status: 400 });
     }
 
+    // Stored once and linked once, however many clients it goes to.
+    if (imageBase64) {
+      const uploaded = await uploadMessagePhoto({
+        businessId,
+        folder: "broadcasts",
+        imageBase64,
+        imageFileName,
+      });
+      const link = await createShortLink({ businessId, attachmentPath: uploaded.path });
+      parts = [photoMessageText(messageBody, link.url)];
+    }
+
     const now = new Date().toISOString();
-    const fromPhone = smsSetup.phone_number as string;
 
     // Claim this send by inserting the mass_messages row first, keyed on
     // clientRequestId, *before* touching the SMS queue. If two requests
@@ -214,7 +258,9 @@ export async function POST(request: Request) {
       .from("mass_messages")
       .insert({
         business_id: businessId,
-        message_body: messageBody,
+        // With a picture this includes its link, exactly as clients get it --
+        // the app's Broadcast History reads that to mark it as a picture.
+        message_body: imageBase64 ? parts[0] : messageBody,
         recipient_count: eligible.length,
         credits_used: creditsNeeded,
         sent_at: now,

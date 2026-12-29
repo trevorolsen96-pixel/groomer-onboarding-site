@@ -8,6 +8,7 @@ import {
   fillGroomerToken,
   lookupGroomerFirstName,
 } from "../../../../lib/sms-reminders";
+import { attachmentFieldsForText } from "../../../../lib/message-attachments";
 import { sendPushToAdminsAsync } from "../../../../lib/push-notification";
 import {
   classifySmsError,
@@ -268,6 +269,13 @@ export async function GET(request: Request) {
           .maybeSingle();
 
         if (customer) {
+          // A mass message with a picture: show the picture in the thread.
+          const attachmentFields =
+            row.message_type === "mass_message"
+              ? await attachmentFieldsForText(row.business_id, messageBody)
+              : null;
+          const previewBody = attachmentFields ? "📷 Photo" : messageBody;
+
           const { data: existingConversation } = await supabaseAdmin
             .from("message_conversations")
             .select("id")
@@ -288,7 +296,7 @@ export async function GET(request: Request) {
                 customer_name: customer.name,
                 customer_phone: customer.phone,
                 customer_image_url: customer.image_url,
-                last_message_body: messageBody,
+                last_message_body: previewBody,
                 last_message_at: nowIso,
                 unread_count: 0,
                 created_at: nowIso,
@@ -309,11 +317,12 @@ export async function GET(request: Request) {
               status: "sent",
               provider: "telnyx",
               created_at: nowIso,
+              ...(attachmentFields ?? {}),
             });
 
             await supabaseAdmin
               .from("message_conversations")
-              .update({ last_message_body: messageBody, last_message_at: nowIso })
+              .update({ last_message_body: previewBody, last_message_at: nowIso })
               .eq("id", conversationId);
           }
         }
