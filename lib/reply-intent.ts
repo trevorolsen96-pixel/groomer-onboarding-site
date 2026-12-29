@@ -46,9 +46,16 @@ const NO_EXACT = new Set([
 
 const THUMBS_UP = /\u{1F44D}/u;
 
+// Reacting to a text on a phone sends one back that quotes it: Android
+// writes 👍 to “See you then!”, iPhone Liked “…” or Reacted 👍 to “…”.
+// Those quoted words are ours, not the client's, so a reaction is never an
+// answer. The quote has to run to the end, so "👍 to 9am" isn't one.
+const REACTION =
+  /^[\s\u200B]*(?:(?:reacted\s+)?[^\p{L}\p{N}"“”]+?\s*to|(?:no )?le (?:encantó|gustó)|loved|liked|disliked|laughed at|emphasi[sz]ed|questioned|removed [^"“”]{1,30} from)\s*[“"][\s\S]*[”"]\s*$/iu;
+
 export function readReplyIntent(body: string): ReplyIntent {
   const raw = body.trim();
-  if (!raw) return { kind: null, onlyThat: false };
+  if (!raw || REACTION.test(raw)) return { kind: null, onlyThat: false };
 
   const hasQuestion = raw.includes("?");
   const words = raw
