@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { stripe } from "../../../../lib/stripe";
 import { supabaseAdmin } from "../../../../lib/supabase-admin";
+import { trialEndAtMidnight } from "../../../../lib/trial-end";
 import { verifyTurnstileToken } from "../../../../lib/turnstile";
 
 function cleanText(value: unknown) {
@@ -249,7 +250,7 @@ export async function POST(request: Request) {
       ],
 
       subscription_data: {
-        trial_period_days: 14,
+        trial_end: trialEndAtMidnight(body.timeZone),
         metadata: {
           pending_signup_id: pendingSignupId,
           business_name: businessName,

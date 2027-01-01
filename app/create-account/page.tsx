@@ -68,6 +68,7 @@ export default function CreateAccountPage() {
         email,
         acceptedTerms,
         turnstileToken,
+        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       }),
     });
 
